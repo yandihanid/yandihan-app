@@ -33,10 +33,11 @@
   font-weight: 700;
 }
 
-/* Logo toko: 64px supaya masih muat di kertas thermal 80 mm.
-   object-fit: contain supaya logo yang lebih lebar dari tinggi
-   tetap utuh, bukan terpotong. Pada kertas 58 mm ukurannya dikecilkan
-   lewat variabel --receipt-logo-size. */
+/* Logo toko: ukurannya diatur lewat variabel --receipt-logo-size yang
+   ditimpa dari setelan lebar kertas printer (58 mm / 80 mm) di page.js.
+   object-fit: contain supaya logo yang lebih lebar dari tinggi tetap
+   utuh, bukan terpotong. Nilai 64px di bawah hanya fallback kalau variabel
+   belum terisi. */
 .storeLogo {
   display: block;
   width: var(--receipt-logo-size, 64px);
