@@ -15,7 +15,7 @@ function modeBadge(mode) {
   )
 }
 
-export default function RecipeRow({ product, recipes = [], ingredients = [] }) {
+export default function RecipeRow({ product, recipes = [], ingredients = [], storeId }) {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -30,7 +30,7 @@ export default function RecipeRow({ product, recipes = [], ingredients = [] }) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     formData.append('recipeId', recipeId)
-    formData.append('storeId', '')
+    formData.append('storeId', storeId || '')
 
     setBusy(true)
     const res = await updateRecipe(formData)
@@ -49,7 +49,7 @@ export default function RecipeRow({ product, recipes = [], ingredients = [] }) {
     const formData = new FormData()
     formData.append('recipeId', recipeId)
     formData.append('productId', product.id)
-    formData.append('storeId', '')
+    formData.append('storeId', storeId || '')
 
     setBusy(true)
     const res = await deleteRecipe(formData)
@@ -101,7 +101,7 @@ export default function RecipeRow({ product, recipes = [], ingredients = [] }) {
                     className="produk-stock-form"
                     style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap' }}
                   >
-                    <input type="hidden" name="storeId" defaultValue="" />
+                    <input type="hidden" name="storeId" value={storeId || ''} />
                     <input
                       type="number"
                       name="qtyPerPortion"

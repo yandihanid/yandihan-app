@@ -123,6 +123,7 @@ export default async function RecipesPage() {
                     product={product}
                     recipes={recipesByProduct.get(product.id) || []}
                     ingredients={ingredientRows}
+                    storeId={store.id}
                   />
                 ))}
               </tbody>

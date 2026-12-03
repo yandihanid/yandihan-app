@@ -19,7 +19,7 @@ function statusBadge(currentQty, minQty) {
   return <Badge variant="neutral">Aman</Badge>
 }
 
-export default function IngredientRow({ ingredient }) {
+export default function IngredientRow({ ingredient, storeId }) {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -34,7 +34,7 @@ export default function IngredientRow({ ingredient }) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     formData.append('ingredientId', ingredient.id)
-    formData.append('storeId', formData.get('storeId') || '')
+    formData.append('storeId', storeId || '')
 
     setBusy(true)
     const res = await updateIngredient(formData)
@@ -54,7 +54,7 @@ export default function IngredientRow({ ingredient }) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     formData.append('ingredientId', ingredient.id)
-    formData.append('storeId', formData.get('storeId') || '')
+    formData.append('storeId', storeId || '')
 
     setBusy(true)
     const res = await adjustIngredientStock(formData)
@@ -72,7 +72,7 @@ export default function IngredientRow({ ingredient }) {
   const handleDelete = async () => {
     const formData = new FormData()
     formData.append('ingredientId', ingredient.id)
-    formData.append('storeId', '')
+    formData.append('storeId', storeId || '')
 
     setBusy(true)
     const res = await deleteIngredient(formData)
@@ -103,13 +103,9 @@ export default function IngredientRow({ ingredient }) {
         <div className="produk-actions">
           {editing ? (
             <form onSubmit={handleSave} className="produk-stock-form">
+              <input type="hidden" name="storeId" value={storeId || ''} />
               <input
-                type="hidden"
-                name="storeId"
-                defaultValue=""
-              />
-              <input
-                type="number"
+                type="text"
                 name="name"
                 defaultValue={localName}
                 className="produk-stock-input"
@@ -133,6 +129,7 @@ export default function IngredientRow({ ingredient }) {
                 Edit
               </Button>
               <form onSubmit={handleAdjust} className="produk-stock-form" style={{ display: 'inline' }}>
+                <input type="hidden" name="storeId" value={storeId || ''} />
                 <label htmlFor={`adjust-${ingredient.id}`} className="sr-only">
                   Stok baru untuk {ingredient.name}
                 </label>

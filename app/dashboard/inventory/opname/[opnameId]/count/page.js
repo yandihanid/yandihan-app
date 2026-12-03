@@ -23,14 +23,19 @@ export default function OpnameCountPage({ params }) {
   useEffect(() => {
     if (!opnameId) return
     let cancelled = false
-    getOpnameDetail(opnameId).then((json) => {
-      if (cancelled) return
-      if (json.opnameError) {
-        setError(json.opnameError)
-      } else {
-        setData({ opname: json.opname, items: json.items, ingredients: json.ingredients })
-      }
-    })
+    getOpnameDetail(opnameId)
+      .then((json) => {
+        if (cancelled) return
+        if (json.opnameError) {
+          setError(json.opnameError)
+        } else {
+          setData({ opname: json.opname, items: json.items, ingredients: json.ingredients })
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return
+        setError('Gagal memuat detail opname: ' + (err?.message ?? String(err)))
+      })
     return () => { cancelled = true }
   }, [opnameId])
 

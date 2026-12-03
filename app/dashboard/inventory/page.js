@@ -111,7 +111,11 @@ export default async function InventoryPage() {
               </thead>
               <tbody>
                 {ingredientRows.map((ingredient) => (
-                  <IngredientRow key={ingredient.id} ingredient={ingredient} />
+                  <IngredientRow
+                    key={ingredient.id}
+                    ingredient={ingredient}
+                    storeId={store.id}
+                  />
                 ))}
               </tbody>
             </table>
