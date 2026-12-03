@@ -1,0 +1,145 @@
+import { createClient } from '@/utils/supabase/server'
+import { verifySession, getMyStore } from '@/lib/dal'
+import Alert from '@/components/ui/Alert'
+import EmptyState from '@/components/ui/EmptyState'
+import RecipeForm from './RecipeForm'
+import RecipeRow from './RecipeRow'
+
+export const dynamic = 'force-dynamic'
+
+export const metadata = {
+  title: 'Resep / BOM Produk',
+}
+
+export default async function RecipesPage() {
+  await verifySession('/dashboard/inventory/recipes')
+
+  const store = await getMyStore()
+  if (!store) {
+    return (
+      <div className="animate-fade-in flex flex-col gap-4">
+        <h2>Resep / BOM Produk</h2>
+        <Alert variant="info" live={false}>
+          Buat toko dulu di Pengaturan sebelum mengatur resep.
+        </Alert>
+      </div>
+    )
+  }
+
+  const supabase = await createClient()
+
+  // Ambil semua produk toko (yang bukan sub-produk).
+  const { data: products, error: productsError } = await supabase
+    .from('products')
+    .select('id, name, stock_mode, price, stock, is_sub_product, created_at')
+    .eq('store_id', store.id)
+    .eq('is_sub_product', false)
+    .order('name', { ascending: true })
+
+  // Ambil semua resep toko.
+  const { data: recipes, error: recipesError } = await supabase
+    .from('product_recipes')
+    .select('id, product_id, ingredient_id, qty_per_portion, unit')
+    .eq('store_id', store.id)
+
+  // Ambil semua bahan baku toko (untuk pilihan di form resep).
+  const { data: ingredients, error: ingredientsError } = await supabase
+    .from('ingredients')
+    .select('id, name, unit')
+    .eq('store_id', store.id)
+    .order('name', { ascending: true })
+
+  let productRows = products || []
+  let recipeRows = recipes || []
+  let ingredientRows = ingredients || []
+  let needsMigration = false
+
+  if (productsError || recipesError || ingredientsError) {
+    needsMigration = true
+    productRows = []
+    recipeRows = []
+    ingredientRows = []
+  }
+
+  // Kelompokkan resep per produk.
+  const recipesByProduct = new Map()
+  for (const recipe of recipeRows) {
+    if (!recipesByProduct.has(recipe.product_id)) {
+      recipesByProduct.set(recipe.product_id, [])
+    }
+    recipesByProduct.get(recipe.product_id).push(recipe)
+  }
+
+  return (
+    <div className="animate-fade-in flex flex-col gap-4">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+        <div>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Resep / BOM Produk</h2>
+          <p style={{ color: 'var(--text-muted)' }}>
+            Hubungkan produk pada Gudang Produk ke bahan baku Inventory.
+            Produk yang memiliki resep otomatis berjalan dalam MODE RECIPE:
+            stok bahan baku terpotong saat terjual.
+          </p>
+        </div>
+        <a href="/dashboard/inventory" className="btn btn-secondary">
+          Kembali ke Bahan Baku
+        </a>
+      </div>
+
+      {needsMigration && (
+        <Alert variant="warning" live={false}>
+          Tabel resep/bahan baku belum tersedia. Jalankan migrasi 0025 dan 0026
+          di Supabase SQL Editor lalu muat ulang halaman ini.
+        </Alert>
+      )}
+
+      <section className="card">
+        <h3>Tambah / Edit Resep</h3>
+        <RecipeForm
+          storeId={store.id}
+          products={productRows}
+          ingredients={ingredientRows}
+        />
+      </section>
+
+      <section className="card">
+        <h3>Daftar Resep per Produk</h3>
+        {productRows.length ? (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Produk</th>
+                  <th>Mode Stok</th>
+                  <th>Stok Produk</th>
+                  <th>Bahan Baku (per porsi)</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {productRows.map((product) => (
+                  <RecipeRow
+                    key={product.id}
+                    product={product}
+                    recipes={recipesByProduct.get(product.id) || []}
+                    ingredients={ingredientRows}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState
+            icon={
+              <span style={{ fontSize: '32px', ariaHidden: true }}>🍽️</span>
+            }
+            title="Belum ada produk"
+          >
+            Tambahkan produk dulu di Gudang Produk (/dashboard/produk) sebelum
+            mengatur resep.
+          </EmptyState>
+        )}
+      </section>
+    </div>
+  )
+}
