@@ -8,7 +8,7 @@ import { revalidatePath } from 'next/cache'
 import { requireStoreOwnership } from '@/lib/dal'
 
 export async function restoreTransactionStock(formData) {
-  const { store, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
+  const { store, user, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
   if (ownErr) return { error: ownErr }
 
   const transactionId = formData.get('transactionId')
@@ -19,8 +19,9 @@ export async function restoreTransactionStock(formData) {
 
   const service = createServiceClient()
 
-  // Ambil user_id untuk refunded_by.
-  const { data: { user } } = await service.auth.getUser()
+  // refunded_by diambil dari user pemilik sesi yang sudah diverifikasi.
+  // service.auth.getUser() tidak membawa sesi login (service role key), jadi
+  // selalu null.
   const refundedBy = user?.id ?? null
 
   const { data: result, error: rpcError } = await service.rpc('restore_transaction_stock', {

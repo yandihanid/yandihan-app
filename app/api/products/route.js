@@ -7,16 +7,23 @@ const NO_STORE = { 'cache-control': 'private, no-store' }
 /**
  * Ambil katalog produk toko.
  *
- * Kolom `category` baru ada setelah migrasi 0023. Kalau belum ada, produknya
- * tetap dikirim (tanpa kategori) supaya kasir tetap bisa berjualan -- daftar
- * produk kosong akan menghentikan seluruh toko.
+ * Kolom `category` baru ada setelah migrasi 0023 dan `stock_mode` setelah
+ * 0025. Coba bentuk terlengkap dulu, lalu turun bertahap supaya kasir tetap
+ * bisa berjualan -- daftar produk kosong akan menghentikan seluruh toko.
  */
 async function loadProducts(supabase, apply) {
   const withCategory = await apply(
-    supabase.from('products').select('id, name, price, stock, is_sub_product, image_url, category')
+    supabase.from('products').select('id, name, price, stock, stock_mode, is_sub_product, image_url, category')
   )
   if (!withCategory?.error) return withCategory
 
+  // Kategori belum ada, tetapi stock_mode sudah.
+  const withStockMode = await apply(
+    supabase.from('products').select('id, name, price, stock, stock_mode, is_sub_product, image_url')
+  )
+  if (!withStockMode?.error) return withStockMode
+
+  // Belum ada keduanya.
   const fallback = await apply(
     supabase.from('products').select('id, name, price, stock, is_sub_product, image_url')
   )

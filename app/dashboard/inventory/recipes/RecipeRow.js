@@ -9,9 +9,9 @@ import { deleteRecipe, updateRecipe } from './actions'
 
 function modeBadge(mode) {
   return mode === 'RECIPE' ? (
-    <Badge variant="neutral">RECIPE</Badge>
+    <Badge variant="neutral">Resep</Badge>
   ) : (
-    <Badge variant="neutral">DIRECT</Badge>
+    <Badge variant="neutral">Satuan / Titipan</Badge>
   )
 }
 
@@ -72,7 +72,13 @@ export default function RecipeRow({ product, recipes = [], ingredients = [], sto
         <span style={{ fontWeight: 500 }}>{product.name}</span>
       </td>
       <td>{modeBadge(product.stock_mode)}</td>
-      <td>{Number(product.stock ?? 0)}</td>
+      <td>
+        {product.stock_mode === 'RECIPE' ? (
+          <span style={{ color: 'var(--text-muted)' }}>—</span>
+        ) : (
+          Number(product.stock ?? 0)
+        )}
+      </td>
       <td>
         {recipes.length ? (
           <ul style={{ margin: 0, paddingLeft: '1rem', fontSize: '0.875rem' }}>
@@ -154,8 +160,8 @@ export default function RecipeRow({ product, recipes = [], ingredients = [], sto
             title={`Hapus resep "${ingredientMap.get(confirmRecipeId)?.name || ''}" dari "${product.name}"?`}
             description={
               'Menghapus resep berarti stok bahan baku tidak lagi terpotong ' +
-              'otomatis saat produk ini terjual (kembali ke MODE DIRECT jika ' +
-              'ini adalah resep terakhir).'
+              'otomatis saat produk ini terjual (kembali ke mode Satuan/Titipan ' +
+              'jika ini adalah resep terakhir).'
             }
             confirmLabel="Ya, hapus"
             busy={busy}

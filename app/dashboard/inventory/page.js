@@ -65,7 +65,7 @@ export default async function InventoryPage() {
 
       {needsMigration && (
         <Alert variant="warning" live={false}>
-          Tabel bahan baku belum tersedia. Jalankan migrasi 0025 dan 0026 di
+          Tabel bahan baku belum tersedia. Jalankan migrasi 0025, 0026, dan 0027 di
           Supabase SQL Editor lalu muat ulang halaman ini.
         </Alert>
       )}

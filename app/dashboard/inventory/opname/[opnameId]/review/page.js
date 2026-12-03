@@ -13,6 +13,10 @@ export const metadata = {
 export default async function OpnameReviewPage({ params }) {
   await verifySession('/dashboard/inventory/opname')
 
+  // Next.js 15+: `params` adalah Promise dan harus di-await.
+  const { opnameId: rawOpnameId } = await params
+  const opnameId = String(rawOpnameId || '')
+
   const store = await getMyStore()
   if (!store) {
     return (
@@ -25,7 +29,6 @@ export default async function OpnameReviewPage({ params }) {
     )
   }
 
-  const opnameId = String(params?.opnameId || '')
   const result = await getOpnameDetail(opnameId)
 
   if (result.opnameError || !result.opname) {
@@ -33,6 +36,16 @@ export default async function OpnameReviewPage({ params }) {
       <div className="animate-fade-in flex flex-col gap-4">
         <h2>Rekonsiliasi Opname</h2>
         <Alert variant="error">{result.opnameError}</Alert>
+        <Button href="/dashboard/inventory/opname">Kembali</Button>
+      </div>
+    )
+  }
+
+  if (result.opname.store_id !== store.id) {
+    return (
+      <div className="animate-fade-in flex flex-col gap-4">
+        <h2>Rekonsiliasi Opname</h2>
+        <Alert variant="error">Sesi opname bukan milik toko Anda.</Alert>
         <Button href="/dashboard/inventory/opname">Kembali</Button>
       </div>
     )
@@ -60,6 +73,7 @@ export default async function OpnameReviewPage({ params }) {
         fisik. Approve akan memperbarui stok bahan baku secara permanen.
       </p>
       <ReviewForm
+        storeId={store.id}
         opnameId={opnameId}
         opname={opname}
         items={items}

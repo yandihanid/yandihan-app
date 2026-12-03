@@ -601,7 +601,12 @@ export default function CashierForm({
               <div className="pos-grid">
                 {group.products.map((product) => {
                   const inCart = qtyInCart.get(product.id) || 0
-                  const soldOut = Number(product.stock) <= 0
+                  // Produk RECIPE stoknya berada di bahan baku (resep), bukan di
+                  // products.stock. Jangan tandai habis berdasarkan products.stock;
+                  // RPC submit_transaction tetap memvalidasi ketersediaan bahan
+                  // baku saat pembayaran.
+                  const isRecipe = product.stock_mode === 'RECIPE'
+                  const soldOut = !isRecipe && Number(product.stock) <= 0
                   return (
                     <button
                       key={product.id}
@@ -625,7 +630,7 @@ export default function CashierForm({
                       <span className="pos-product-title">{product.name}</span>
                       <span className="pos-product-price">{formatRupiah(product.price)}</span>
                       <span className="pos-product-stock">
-                        {soldOut ? 'Stok habis' : `Stok ${product.stock}`}
+                        {soldOut ? 'Stok habis' : isRecipe ? 'Resep' : `Stok ${product.stock}`}
                       </span>
                       {inCart > 0 && <span className="pos-badge">{inCart}</span>}
                     </button>

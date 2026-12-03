@@ -13,7 +13,7 @@ import { requireStoreOwnership } from '@/lib/dal'
 const STATUSES = ['DRAFT', 'IN_PROGRESS', 'IN_REVIEW', 'APPROVED', 'CANCELLED']
 
 export async function createOpnameSession(formData) {
-  const { store, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
+  const { store, user, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
   if (ownErr) return { error: ownErr }
 
   const notes = String(formData.get('notes') || '').trim().slice(0, 500)
@@ -24,7 +24,7 @@ export async function createOpnameSession(formData) {
     .insert({
       store_id: store.id,
       status: 'DRAFT',
-      created_by: null, // diisi oleh trigger/auth saat login; disimpan null karena RLS select pakai owns_store
+      created_by: user?.id ?? null,
       notes: notes || null,
     })
     .select('id, status, created_at')
@@ -89,7 +89,15 @@ export async function startOpnameSession(formData) {
     .eq('store_id', store.id)
     .eq('status', 'DRAFT')
 
-  if (updateError) return { error: 'Gagal memulai sesi opname' }
+  if (updateError) {
+    // Bersihkan snapshot supaya sesi bisa dimulai ulang (bukan gagal karena
+    // unique index opname_id + ingredient_id pada percobaan berikutnya).
+    await supabase
+      .from('stock_opname_items')
+      .delete()
+      .eq('opname_id', opnameId)
+    return { error: 'Gagal memulai sesi opname' }
+  }
 
   revalidatePath('/dashboard/inventory/opname')
   return { success: true }
@@ -224,7 +232,7 @@ export async function cancelOpnameSession(formData) {
 }
 
 export async function approveOpnameSession(formData) {
-  const { store, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
+  const { store, user, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
   if (ownErr) return { error: ownErr }
 
   const opnameId = formData.get('opnameId')
@@ -247,8 +255,9 @@ export async function approveOpnameSession(formData) {
     return { error: 'Hanya sesi dengan status IN_REVIEW yang dapat diapprove' }
   }
 
-  // Ambil user_id dari sesi auth untuk approved_by.
-  const { data: { user } } = await service.auth.getUser()
+  // approved_by diambil dari user pemilik sesi yang sudah diverifikasi
+  // requireStoreOwnership. service.auth.getUser() TIDAK membawa sesi login
+  // (service client memakai service role key), jadi selalu mengembalikan null.
   const approvedBy = user?.id ?? null
 
   const { data: result, error: rpcError } = await service.rpc('approve_stock_opname', {

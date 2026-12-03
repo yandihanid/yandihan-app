@@ -63,13 +63,25 @@ export async function POST(req) {
     for (const sub of item.subs || []) productIds.add(sub.product_id)
   }
 
-  const { data: products } = await supabase
+  // `stock_mode` hanya ada setelah migrasi 0025. Kalau belum ada, tetap
+  // lanjutkan dengan perilaku DIRECT agar pemesanan meja tidak mati.
+  let productsRes = await supabase
     .from('products')
-    .select('id, name, price, stock, is_sub_product')
+    .select('id, name, price, stock, stock_mode, is_sub_product')
     .eq('store_id', storeId)
     .in('id', [...productIds])
 
-  const productMap = new Map((products || []).map((p) => [p.id, p]))
+  if (productsRes.error) {
+    productsRes = await supabase
+      .from('products')
+      .select('id, name, price, stock, is_sub_product')
+      .eq('store_id', storeId)
+      .in('id', [...productIds])
+  }
+
+  const products = productsRes.data || []
+
+  const productMap = new Map(products.map((p) => [p.id, p]))
 
   // Hitung kebutuhan stok per produk (termasuk sub-produk) sebelum menyentuh uang.
   const needed = new Map()
@@ -113,6 +125,11 @@ export async function POST(req) {
 
   for (const [productId, qty] of needed) {
     const product = productMap.get(productId)
+
+    // Produk RECIPE tidak dicek dari products.stock. Ketersediaan bahan baku
+    // divalidasi otomatis oleh submit_transaction() saat pembayaran.
+    if (product?.stock_mode === 'RECIPE') continue
+
     const stock = Number(product?.stock ?? 0)
     if (stock < qty) {
       return NextResponse.json(

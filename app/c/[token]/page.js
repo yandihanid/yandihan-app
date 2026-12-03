@@ -52,11 +52,34 @@ export default async function CashierPage({ params }) {
     )
   }
 
-  const { data: products } = await supabase
+  // Kolom `category` ada setelah migrasi 0023 dan `stock_mode` setelah 0025.
+  // Turun bertahap supaya daftar produk tidak kosong hanya karena satu kolom
+  // tambahan belum ada (kasir harus tetap bisa berjualan).
+  const fullProducts = await supabase
     .from('products')
-    .select('id, name, price, stock, is_sub_product, image_url, category')
+    .select('id, name, price, stock, stock_mode, is_sub_product, image_url, category')
     .eq('store_id', store.id)
     .order('name', { ascending: true })
+
+  let productList = fullProducts?.data || []
+  if (fullProducts?.error) {
+    const withStockMode = await supabase
+      .from('products')
+      .select('id, name, price, stock, stock_mode, is_sub_product, image_url')
+      .eq('store_id', store.id)
+      .order('name', { ascending: true })
+
+    if (!withStockMode?.error) {
+      productList = withStockMode.data || []
+    } else {
+      const fallback = await supabase
+        .from('products')
+        .select('id, name, price, stock, is_sub_product, image_url, category')
+        .eq('store_id', store.id)
+        .order('name', { ascending: true })
+      productList = fallback?.data || []
+    }
+  }
 
   // cashier_token tidak ikut dikirim ke browser: token sudah ada di URL, dan
   // tidak ada komponen client yang membutuhkannya.
@@ -82,7 +105,7 @@ export default async function CashierPage({ params }) {
         token={token}
         cashier={{ id: cashier.id, name: cashier.name }}
         store={publicStore}
-        products={products || []}
+        products={productList || []}
       />
     </div>
   )

@@ -1,7 +1,6 @@
 import { createClient } from '@/utils/supabase/server'
 import { verifySession, getMyStore } from '@/lib/dal'
 import Alert from '@/components/ui/Alert'
-import EmptyState from '@/components/ui/EmptyState'
 import Button from '@/components/ui/Button'
 import { OpnameCountForm } from './form'
 
@@ -13,6 +12,10 @@ export const metadata = {
 
 export default async function OpnameCountPage({ params }) {
   await verifySession('/dashboard/inventory/opname')
+
+  // Next.js 15+: `params` adalah Promise dan harus di-await.
+  const { opnameId: rawOpnameId } = await params
+  const opnameId = String(rawOpnameId || '')
 
   const store = await getMyStore()
   if (!store) {
@@ -26,7 +29,6 @@ export default async function OpnameCountPage({ params }) {
     )
   }
 
-  const opnameId = String(params?.opnameId || '')
   const supabase = await createClient()
 
   const [opnameRes, itemsRes, ingredientsRes] = await Promise.all([
@@ -34,6 +36,7 @@ export default async function OpnameCountPage({ params }) {
       .from('stock_opnames')
       .select('id, store_id, status, created_at, started_at, submitted_at, approved_at, notes')
       .eq('id', opnameId)
+      .eq('store_id', store.id)
       .maybeSingle(),
     supabase
       .from('stock_opname_items')
@@ -63,6 +66,19 @@ export default async function OpnameCountPage({ params }) {
   const items = itemsRes.data || []
   const ingredients = ingredientsRes.data || []
 
+  if (opname.status !== 'IN_PROGRESS') {
+    return (
+      <div className="animate-fade-in flex flex-col gap-4">
+        <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Hitung Fisik (Blind Count)</h2>
+        <Alert variant="info">
+          Sesi ini berstatus <strong>{opname.status}</strong> dan tidak bisa dihitung.
+          Hanya sesi berstatus IN_PROGRESS yang bisa diisi.
+        </Alert>
+        <Button href="/dashboard/inventory/opname">Kembali</Button>
+      </div>
+    )
+  }
+
   if (items.length === 0) {
     return (
       <div className="animate-fade-in flex flex-col gap-4">
@@ -81,6 +97,7 @@ export default async function OpnameCountPage({ params }) {
         dan sisa buang (rusak/basi/tumpah) per bahan baku.
       </p>
       <OpnameCountForm
+        storeId={store.id}
         opnameId={opnameId}
         opname={opname}
         items={items}

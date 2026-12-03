@@ -48,22 +48,33 @@ export async function GET(req) {
 
   const { cashier, supabase } = auth
 
-  // Kolom `category` baru ada setelah migrasi 0023. Kalau belum ada, produknya
-  // tetap dikirim (tanpa kategori) supaya layar kasir tetap bisa dipakai.
+  // Kolom `category` baru ada setelah migrasi 0023 dan `stock_mode` setelah
+  // 0025. Coba bentuk terlengkap dulu, lalu turun bertahap supaya layar kasir
+  // tidak pernah kosong hanya karena satu migrasi belum dijalankan.
   const withCategory = await supabase
     .from('products')
-    .select('id, name, price, stock, is_sub_product, image_url, category')
+    .select('id, name, price, stock, stock_mode, is_sub_product, image_url, category')
     .eq('store_id', cashier.store_id)
     .order('name', { ascending: true })
 
   let products = withCategory?.data || []
   if (withCategory?.error) {
-    const fallback = await supabase
+    const withStockMode = await supabase
       .from('products')
-      .select('id, name, price, stock, is_sub_product, image_url')
+      .select('id, name, price, stock, stock_mode, is_sub_product, image_url')
       .eq('store_id', cashier.store_id)
       .order('name', { ascending: true })
-    products = fallback?.data || []
+
+    if (!withStockMode?.error) {
+      products = withStockMode.data || []
+    } else {
+      const fallback = await supabase
+        .from('products')
+        .select('id, name, price, stock, is_sub_product, image_url')
+        .eq('store_id', cashier.store_id)
+        .order('name', { ascending: true })
+      products = fallback?.data || []
+    }
   }
 
   // device_id tidak perlu dikirim balik ke browser, dan token link memang tidak

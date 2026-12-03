@@ -7,7 +7,7 @@ import styles from './tableOrder.module.css'
 
 export const dynamic = 'force-dynamic'
 
-const PRODUCT_FIELDS = 'id, name, price, stock, is_sub_product, image_url, category'
+const PRODUCT_FIELDS = 'id, name, price, stock, stock_mode, is_sub_product, image_url, category'
 
 const STORE_FIELDS =
   'id, name, address, phone, on_table_enabled, logo_url, gmaps_review_url, gmaps_review_note, theme_color'
@@ -80,6 +80,16 @@ async function loadProducts(supabase, storeId) {
     .order('name', { ascending: true })
 
   if (!withCategory?.error) return withCategory
+
+  // Kategori belum ada tetapi stock_mode sudah.
+  const withStockMode = await supabase
+    .from('products')
+    .select('id, name, price, stock, stock_mode, is_sub_product, image_url')
+    .eq('store_id', storeId)
+    .order('is_sub_product', { ascending: true })
+    .order('name', { ascending: true })
+
+  if (!withStockMode?.error) return withStockMode
 
   const fallback = await supabase
     .from('products')

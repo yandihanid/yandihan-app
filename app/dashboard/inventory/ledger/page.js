@@ -2,8 +2,7 @@ import { createClient } from '@/utils/supabase/server'
 import { verifySession, getMyStore } from '@/lib/dal'
 import Alert from '@/components/ui/Alert'
 import EmptyState from '@/components/ui/EmptyState'
-import Button from '@/components/ui/Button'
-import { restoreTransactionStock } from './actions'
+import RefundForm from './RefundForm'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,6 +15,7 @@ const TYPE_LABEL = {
   PURCHASE: 'Pembelian',
   WASTE: 'Sisa Buang',
   OPNAME_ADJUSTMENT: 'Koreksi Opname',
+  REFUND: 'Retur Stok',
 }
 
 export default async function LedgerPage() {
@@ -80,7 +80,7 @@ export default async function LedgerPage() {
 
       {needsMigration && (
         <Alert variant="warning" live={false}>
-          Tabel stock_ledgers belum tersedia. Jalankan migrasi 0025 dan 0026 di
+          Tabel stock_ledgers belum tersedia. Jalankan migrasi 0025, 0026, dan 0027 di
           Supabase SQL Editor lalu muat ulang halaman ini.
         </Alert>
       )}
@@ -88,28 +88,10 @@ export default async function LedgerPage() {
       <section className="card">
         <h3>Retur / Void Stok Transaksi</h3>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: '0.75rem' }}>
-          Kembalikan stok transaksi yang sudah dibayar (produk DIRECT dan
-          RECIPE). Stok akan dikembalikan ke bahan baku dan dicatat di ledger.
+          Kembalikan stok transaksi yang sudah dibayar (produk Satuan/Titipan
+          dan Resep). Stok akan dikembalikan ke bahan baku dan dicatat di ledger.
         </p>
-        <form action={restoreTransactionStock} style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <input type="hidden" name="storeId" value={store.id} />
-          <FieldWithInput
-            id="ledger-tx-id"
-            label="ID Transaksi"
-            placeholder="Masukkan ID transaksi"
-          />
-          <FieldWithInput
-            id="ledger-reason"
-            label="Alasan Retur"
-            placeholder="Misal: Pelanggan batalkan"
-          />
-          <FieldWithInput
-            id="ledger-notes"
-            label="Catatan (opsional)"
-            placeholder="Catatan tambahan…"
-          />
-          <Button type="submit">Proses Retur Stok</Button>
-        </form>
+        <RefundForm storeId={store.id} />
       </section>
 
       <section className="card">
@@ -173,18 +155,3 @@ export default async function LedgerPage() {
   )
 }
 
-function FieldWithInput({ id, label, placeholder }) {
-  return (
-    <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', minWidth: '240px' }}>
-      <label className="label" htmlFor={id}>
-        {label}
-      </label>
-      <input
-        id={id}
-        name={id === 'ledger-tx-id' ? 'transactionId' : id.replace('ledger-', '')}
-        placeholder={placeholder}
-        className="input"
-      />
-    </div>
-  )
-}

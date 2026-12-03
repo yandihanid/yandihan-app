@@ -77,8 +77,10 @@ export default async function RecipesPage() {
           <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Resep / BOM Produk</h2>
           <p style={{ color: 'var(--text-muted)' }}>
             Hubungkan produk pada Gudang Produk ke bahan baku Inventory.
-            Produk yang memiliki resep otomatis berjalan dalam MODE RECIPE:
-            stok bahan baku terpotong saat terjual.
+            <br />
+            <strong>Satuan/Titipan</strong> = stok dihitung per produk (termasuk
+            barang titipan). <strong>Resep</strong> = stok dihitung dari bahan baku
+            dan otomatis terpotong saat terjual.
           </p>
         </div>
         <a href="/dashboard/inventory" className="btn btn-secondary">
@@ -88,7 +90,7 @@ export default async function RecipesPage() {
 
       {needsMigration && (
         <Alert variant="warning" live={false}>
-          Tabel resep/bahan baku belum tersedia. Jalankan migrasi 0025 dan 0026
+          Tabel resep/bahan baku belum tersedia. Jalankan migrasi 0025, 0026, dan 0027
           di Supabase SQL Editor lalu muat ulang halaman ini.
         </Alert>
       )}
@@ -111,7 +113,7 @@ export default async function RecipesPage() {
                 <tr>
                   <th>Produk</th>
                   <th>Mode Stok</th>
-                  <th>Stok Produk</th>
+                  <th>Stok Satuan/Titipan</th>
                   <th>Bahan Baku (per porsi)</th>
                   <th>Aksi</th>
                 </tr>

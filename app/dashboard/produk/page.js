@@ -51,28 +51,52 @@ export default async function GudangProduk() {
   }
 
   const supabase = await createClient()
-  const { data: products, error: productsError } = await supabase
+  const full = await supabase
     .from('products')
-    .select('id, name, price, stock, is_sub_product, image_url, category, created_at')
+    .select('id, name, price, stock, stock_mode, is_sub_product, image_url, category, created_at')
     .eq('store_id', store.id)
     .order('created_at', { ascending: false })
 
-  // Kolom `category` baru ada setelah migrasi 0023. Kalau belum ada, produknya
-  // tetap ditampilkan (tanpa kategori) supaya pemilik bisa tetap berjualan --
-  // errornya diberitahukan supaya migrasi bisa dijalankan.
-  let productRows = products || []
+  let productRows = full?.data || []
   let needsCategoryMigration = false
+  let needsStockModeMigration = false
 
-  if (productsError) {
-    const fallback = await supabase
+  if (full?.error) {
+    // Kolom stock_mode (0025) belum ada, tetapi category (0023) ada.
+    const withoutStockMode = await supabase
       .from('products')
-      .select('id, name, price, stock, is_sub_product, image_url, created_at')
+      .select('id, name, price, stock, is_sub_product, image_url, category, created_at')
       .eq('store_id', store.id)
       .order('created_at', { ascending: false })
 
-    if (!fallback.error) {
-      productRows = fallback.data || []
-      needsCategoryMigration = true
+    if (!withoutStockMode.error) {
+      productRows = withoutStockMode.data || []
+      needsStockModeMigration = true
+    } else {
+      // Kategori belum ada; coba stock_mode tanpa kategori.
+      const withStockMode = await supabase
+        .from('products')
+        .select('id, name, price, stock, stock_mode, is_sub_product, image_url, created_at')
+        .eq('store_id', store.id)
+        .order('created_at', { ascending: false })
+
+      if (!withStockMode.error) {
+        productRows = withStockMode.data || []
+        needsCategoryMigration = true
+      } else {
+        // Belum ada keduanya.
+        const fallback = await supabase
+          .from('products')
+          .select('id, name, price, stock, is_sub_product, image_url, created_at')
+          .eq('store_id', store.id)
+          .order('created_at', { ascending: false })
+
+        if (!fallback.error) {
+          productRows = fallback.data || []
+          needsCategoryMigration = true
+          needsStockModeMigration = true
+        }
+      }
     }
   }
 
@@ -92,6 +116,13 @@ export default async function GudangProduk() {
         </Alert>
       )}
 
+      {needsStockModeMigration && (
+        <Alert variant="warning" live={false}>
+          Kolom mode stok belum tersedia. Jalankan migrasi 0025 supaya produk bisa
+          memakai stok resep (bahan baku) selain stok produk langsung.
+        </Alert>
+      )}
+
       <section className="card">
         <h3>Tambah Produk Baru</h3>
         <ProductForm storeId={store.id} categories={categories} />
@@ -107,7 +138,7 @@ export default async function GudangProduk() {
                   <th>Nama Produk</th>
                   <th>Kategori</th>
                   <th>Harga Satuan</th>
-                  <th>Stok</th>
+                  <th>Stok / Mode</th>
                   <th>Aksi</th>
                 </tr>
               </thead>

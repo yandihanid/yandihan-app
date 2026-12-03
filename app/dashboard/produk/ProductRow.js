@@ -44,6 +44,7 @@ export default function ProductRow({ product, categories = [] }) {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const isRecipe = product.stock_mode === 'RECIPE'
 
   const handleStock = async (event) => {
     event.preventDefault()
@@ -168,30 +169,42 @@ export default function ProductRow({ product, categories = [] }) {
       <td>
         <Money value={product.price} />
       </td>
-      <td>{product.stock ?? 0}</td>
+      <td>
+        {isRecipe ? <Badge variant="neutral">Resep</Badge> : (product.stock ?? 0)}
+      </td>
       <td>
         <div className="produk-actions">
-          <form onSubmit={handleStock} className="produk-stock-form">
-            {/* Label tetap ada di DOM meski disembunyikan: tanpa nama, pembaca
-                layar hanya membacakan "spin button" berkali-kali di tabel yang
-                berisi dua puluh baris identik. */}
-            <label htmlFor={`stock-${product.id}`} className="sr-only">
-              Stok baru untuk {product.name}
-            </label>
-            <input
-              id={`stock-${product.id}`}
-              type="number"
-              name="newStock"
-              min="0"
-              step="1"
-              inputMode="numeric"
-              defaultValue={product.stock ?? 0}
-              className="produk-stock-input"
-            />
-            <Button type="submit" variant="secondary" size="sm" disabled={busy}>
-              Simpan
+          {isRecipe ? (
+            <Button
+              href="/dashboard/inventory/recipes"
+              variant="secondary"
+              size="sm"
+            >
+              Atur Resep
             </Button>
-          </form>
+          ) : (
+            <form onSubmit={handleStock} className="produk-stock-form">
+              {/* Label tetap ada di DOM meski disembunyikan: tanpa nama, pembaca
+                  layar hanya membacakan "spin button" berkali-kali di tabel yang
+                  berisi dua puluh baris identik. */}
+              <label htmlFor={`stock-${product.id}`} className="sr-only">
+                Stok baru untuk {product.name}
+              </label>
+              <input
+                id={`stock-${product.id}`}
+                type="number"
+                name="newStock"
+                min="0"
+                step="1"
+                inputMode="numeric"
+                defaultValue={product.stock ?? 0}
+                className="produk-stock-input"
+              />
+              <Button type="submit" variant="secondary" size="sm" disabled={busy}>
+                Simpan
+              </Button>
+            </form>
+          )}
 
           <Button variant="danger" size="sm" onClick={() => setConfirming(true)} disabled={busy}>
             <Trash2 size={15} aria-hidden="true" />

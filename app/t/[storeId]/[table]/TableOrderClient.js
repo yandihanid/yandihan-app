@@ -36,6 +36,9 @@ export default function TableOrderClient({
   )
 
   const stockOf = (product) => Math.max(0, Number(product?.stock ?? 0))
+  // Produk RECIPE stoknya ada di bahan baku, bukan products.stock. Frontend
+  // membiarkannya bisa dipesan; RPC submit_transaction yang memvalidasi bahan.
+  const isRecipeProduct = (product) => product?.stock_mode === 'RECIPE'
 
   // Pencarian menyaring nama produk DAN nama kategorinya, dan hasilnya
   // dikelompokkan per kategori supaya menu tetap rapi.
@@ -73,12 +76,12 @@ export default function TableOrderClient({
 
   const add = (product) => {
     const stock = stockOf(product)
-    if (stock <= 0) return
+    if (!isRecipeProduct(product) && stock <= 0) return
     setError(null)
     setCart((prev) => {
       const next = { ...prev }
       const current = next[product.id] || 0
-      if (current >= stock) return prev
+      if (!isRecipeProduct(product) && current >= stock) return prev
       next[product.id] = current + 1
       return next
     })
@@ -192,9 +195,10 @@ export default function TableOrderClient({
               <div className={styles.grid}>
                 {group.products.map((product) => {
                   const stock = stockOf(product)
-                  const soldOut = stock <= 0
+                  const isRecipe = isRecipeProduct(product)
+                  const soldOut = !isRecipe && stock <= 0
                   const qty = cart[product.id] || 0
-                  const lowStock = !soldOut && stock <= 3
+                  const lowStock = !soldOut && !isRecipe && stock <= 3
 
                   return (
                     <article
@@ -222,7 +226,7 @@ export default function TableOrderClient({
                           <span
                             className={`${styles.stockChip}${lowStock ? ` ${styles.stockChipLow}` : ''}`}
                           >
-                            Stok {stock}
+                            {isRecipe ? 'Resep' : `Stok ${stock}`}
                           </span>
                         )}
                       </div>
@@ -341,7 +345,11 @@ export default function TableOrderClient({
                         type="button"
                         className={styles.roundBtn}
                         onClick={() => add(line.product)}
-                        disabled={loading || line.qty >= stockOf(line.product)}
+                        disabled={
+                          loading ||
+                          (!isRecipeProduct(line.product) &&
+                            line.qty >= stockOf(line.product))
+                        }
                         aria-label={`Tambah ${line.product.name}`}
                       >
                         <Plus size={13} />

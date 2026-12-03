@@ -80,7 +80,7 @@ export default function RecipeForm({ storeId, products = [], ingredients = [] })
                   <option value="">Pilih produk...</option>
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} ({p.stock_mode === 'RECIPE' ? 'RECIPE' : 'DIRECT'})
+                      {p.name} ({p.stock_mode === 'RECIPE' ? 'Resep' : 'Satuan/Titipan'})
                     </option>
                   ))}
                 </select>
