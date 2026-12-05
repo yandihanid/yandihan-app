@@ -111,9 +111,9 @@ export default function RecipeRow({ product, recipes = [], ingredients = [], sto
                     <input
                       type="number"
                       name="qtyPerPortion"
-                      min="1"
-                      step="1"
-                      inputMode="numeric"
+                      min="0.001"
+                      step="0.001"
+                      inputMode="decimal"
                       defaultValue={Number(recipe.qty_per_portion)}
                       className="produk-stock-input"
                       style={{ width: '70px' }}

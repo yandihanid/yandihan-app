@@ -101,6 +101,7 @@ export default async function RecipesPage() {
           storeId={store.id}
           products={productRows}
           ingredients={ingredientRows}
+          existingRecipes={recipeRows}
         />
       </section>
 
