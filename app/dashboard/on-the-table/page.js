@@ -22,7 +22,7 @@ export default async function OnTheTablePage() {
           <p style={{ color: 'var(--text-muted)', lineHeight: 1.6 }}>
             Menu On the Table hanya tersedia sebagai add-on paket PRO. Aktifkan add-on
             sebesar <strong>{formatRupiah(ON_TABLE_ADDON_PRICE_IDR)} / bulan</strong> untuk
-            membuat QR meja, menerima pesanan, dan menampilkan pesanan di KDS.
+            membuat QR meja, menerima pesanan, dan menampilkan pesanan di Dapur.
           </p>
           <Link
             href="/dashboard/billing"

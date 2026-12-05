@@ -45,8 +45,8 @@ export default async function OpnamePage() {
         <div>
           <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Stok Opname</h2>
           <p style={{ color: 'var(--text-muted)' }}>
-            State machine: <strong>Draf → Dihitung → Direview → Disetujui</strong>
-            (atau Dibatalkan sebelum disetujui).
+            Mulai dari draf, hitung stok fisik, ajukan review, lalu setujui.
+            Sesi bisa dibatalkan sebelum disetujui.
           </p>
         </div>
         <Link href="/dashboard/inventory" className="btn btn-secondary">
@@ -84,7 +84,7 @@ export default async function OpnamePage() {
         ) : (
           <EmptyState
             icon={
-              <span style={{ fontSize: '32px', ariaHidden: true }}>📋</span>
+              <span aria-hidden="true" style={{ fontSize: '32px' }}>📋</span>
             }
             title="Belum ada sesi opname"
           >

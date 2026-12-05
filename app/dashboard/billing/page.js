@@ -7,7 +7,6 @@ import {
   hasOnTableFeature,
   PRO_PRICE_IDR,
   PRO_ANNUAL_PRICE_IDR,
-  SUBSCRIPTION_PLANS,
 } from '@/lib/plan'
 import { formatRupiah } from '@/lib/format'
 import { expireStaleSubscriptionOrders, reconcilePendingOrders } from '@/lib/subscriptionOrders'
@@ -20,7 +19,7 @@ import { Calendar, CheckCircle2, Clock, Download, FileText, Info, ShieldCheck } 
 export const dynamic = 'force-dynamic'
 
 export const metadata = {
-  title: 'Billing & Langganan',
+  title: 'Langganan & Tagihan',
 }
 
 /**
@@ -70,7 +69,7 @@ export default async function BillingPage() {
     <div className="animate-fade-in flex flex-col gap-5">
       <div>
         <h2 style={{ fontSize: '1.5rem', fontWeight: '700', marginBottom: '0.25rem' }}>
-          Billing & Langganan
+          Langganan &amp; Tagihan
         </h2>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9375rem', margin: 0 }}>
           Kelola paket langganan toko, riwayat tagihan, dan informasi legalitas resmi.

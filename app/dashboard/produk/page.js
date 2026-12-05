@@ -11,7 +11,7 @@ import ProductRow from './ProductRow'
 export const dynamic = 'force-dynamic'
 
 export const metadata = {
-  title: 'Gudang Produk',
+  title: 'Produk',
 }
 
 /**
@@ -107,7 +107,7 @@ export default async function GudangProduk() {
 
   return (
     <div className="animate-fade-in flex flex-col gap-4">
-      <h2>Gudang Produk</h2>
+      <h2>Produk</h2>
 
       {needsCategoryMigration && (
         <Alert variant="warning" live={false}>

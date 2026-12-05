@@ -101,7 +101,6 @@ export default function UpgradeBanner({
     setLoading(true)
     setStatusMsg(null)
     try {
-      console.log('[Xendit] Memulai pembayaran, planType:', planType, 'storeId:', storeId)
       const res = await fetch('/api/payment', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -109,7 +108,6 @@ export default function UpgradeBanner({
       })
 
       const data = await res.json()
-      console.log('[Xendit] Response:', data)
 
       if (!res.ok || !data.invoiceUrl) {
         setStatusMsg({ type: 'error', text: data.error || 'Gagal membuat transaksi. Coba lagi.' })
@@ -122,7 +120,6 @@ export default function UpgradeBanner({
       }
 
       // Redirect ke halaman pembayaran Xendit
-      console.log('[Xendit] Redirect ke:', data.invoiceUrl)
       window.location.href = data.invoiceUrl
     } catch (error) {
       console.error('Gagal membuka pembayaran', { message: error?.message })
@@ -268,6 +265,11 @@ export default function UpgradeBanner({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {statusMessage}
           {pendingNotice}
+          {addonControl && (
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              {addonControl}
+            </div>
+          )}
         </div>
       )
     }

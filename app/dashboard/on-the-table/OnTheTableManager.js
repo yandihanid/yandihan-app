@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 
 function getBaseUrl() {
   if (typeof window !== 'undefined') return window.location.origin
@@ -22,6 +23,8 @@ export default function OnTheTableManager({ storeId, storeName }) {
   const [notice, setNotice] = useState(null)
   const [previewTable, setPreviewTable] = useState(null)
   const [printPreview, setPrintPreview] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
 
   const fetchTables = useCallback(async () => {
     const res = await fetch(`/api/on-the-table/tables?storeId=${storeId}`)
@@ -87,15 +90,31 @@ export default function OnTheTableManager({ storeId, storeName }) {
     }
   }
 
-  const removeTable = async (id) => {
-    if (!window.confirm('Hapus meja ini? QR yang sudah dicetak tidak akan berlaku lagi.')) return
-    await fetch('/api/on-the-table/tables', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ storeId, id }),
-    })
-    setPreviewTable(null)
-    await load()
+  const removeTable = async (table) => {
+    if (!table) return
+    setDeleting(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/on-the-table/tables', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ storeId, id: table.id }),
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        setError(data.error || 'Gagal menghapus meja.')
+        setPendingDelete(null)
+        return
+      }
+      setPreviewTable(null)
+      setPendingDelete(null)
+      await load()
+    } catch {
+      setError('Terjadi kesalahan saat menghapus meja.')
+      setPendingDelete(null)
+    } finally {
+      setDeleting(false)
+    }
   }
 
   const printTable = (table) => {
@@ -254,6 +273,10 @@ export default function OnTheTableManager({ storeId, storeName }) {
                 <img
                   src={qrUrl(storeId, t.table_number)}
                   alt={`QR Meja ${t.table_number}`}
+                  loading="lazy"
+                  decoding="async"
+                  width={150}
+                  height={150}
                   style={{ margin: '0 auto', display: 'block', width: 150, height: 150, background: '#fff', borderRadius: 8 }}
                 />
               </button>
@@ -265,7 +288,7 @@ export default function OnTheTableManager({ storeId, storeName }) {
                 <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => printTable(t)}>
                   Cetak
                 </button>
-                <button type="button" className="btn btn-ghost" onClick={() => removeTable(t.id)} aria-label={`Hapus Meja ${t.table_number}`}>
+                <button type="button" className="btn btn-ghost" onClick={() => setPendingDelete(t)} aria-label={`Hapus Meja ${t.table_number}`}>
                   Hapus
                 </button>
               </div>
@@ -352,6 +375,20 @@ export default function OnTheTableManager({ storeId, storeName }) {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!pendingDelete}
+        title="Hapus meja?"
+        description={
+          pendingDelete
+            ? `Meja ${pendingDelete.table_number} akan dihapus. QR yang sudah dicetak tidak akan berlaku lagi.`
+            : ''
+        }
+        confirmLabel="Hapus meja"
+        busy={deleting}
+        onClose={() => setPendingDelete(null)}
+        onConfirm={() => removeTable(pendingDelete)}
+      />
     </div>
   )
 }

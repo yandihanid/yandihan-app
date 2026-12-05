@@ -9,7 +9,7 @@ import IngredientRow from './IngredientRow'
 export const dynamic = 'force-dynamic'
 
 export const metadata = {
-  title: 'Inventory Bahan Baku',
+  title: 'Bahan Baku',
 }
 
 export default async function InventoryPage() {
@@ -19,7 +19,7 @@ export default async function InventoryPage() {
   if (!store) {
     return (
       <div className="animate-fade-in flex flex-col gap-4">
-        <h2>Inventory Bahan Baku</h2>
+        <h2>Bahan Baku</h2>
         <Alert variant="info" live={false}>
           Buat toko dulu di Pengaturan sebelum mengelola bahan baku.
         </Alert>
@@ -51,15 +51,18 @@ export default async function InventoryPage() {
     <div className="animate-fade-in flex flex-col gap-4">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Inventory Bahan Baku</h2>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Bahan Baku</h2>
           <p style={{ color: 'var(--text-muted)' }}>{store.name}</p>
         </div>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           <Link href="/dashboard/inventory/recipes" className="btn btn-primary">
-            Atur Resep / BOM
+            Atur Resep
           </Link>
           <Link href="/dashboard/inventory/opname" className="btn btn-secondary">
             Stok Opname
+          </Link>
+          <Link href="/dashboard/inventory/ledger" className="btn btn-secondary">
+            Kartu Stok
           </Link>
         </div>
       </div>
@@ -124,7 +127,7 @@ export default async function InventoryPage() {
         ) : (
           <EmptyState
             icon={
-              <span style={{ fontSize: '32px', ariaHidden: true }}>📦</span>
+              <span aria-hidden="true" style={{ fontSize: '32px' }}>📦</span>
             }
             title="Belum ada bahan baku"
           >

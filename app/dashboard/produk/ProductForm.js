@@ -6,6 +6,7 @@ import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
 import Field from '@/components/ui/Field'
 import Input from '@/components/ui/Input'
+import { useToast } from '@/components/ui/Toast'
 import { compressImage, readFileAsDataUrl } from '@/app/c/[token]/imageUtils'
 import { addProduct } from './actions'
 import { Image as ImageIcon, X } from 'lucide-react'
@@ -20,6 +21,7 @@ import { Image as ImageIcon, X } from 'lucide-react'
  * aturan react-hooks/set-state-in-effect karena memicu cascading render.
  */
 function ProductImageField({ disabled }) {
+  const toast = useToast()
   const fileInputRef = useRef(null)
   const [imagePreview, setImagePreview] = useState(null)
   const [compressing, setCompressing] = useState(false)
@@ -28,7 +30,7 @@ function ProductImageField({ disabled }) {
     const file = e.target.files?.[0]
     if (!file) return
     if (!file.type.startsWith('image/')) {
-      alert('File harus berupa gambar (JPG, PNG, WEBP).')
+      toast.error('File harus berupa gambar (JPG, PNG, WEBP).')
       return
     }
 
@@ -38,7 +40,7 @@ function ProductImageField({ disabled }) {
       const dataUrl = await readFileAsDataUrl(compressed)
       setImagePreview(dataUrl)
     } catch {
-      alert('Gagal memproses gambar.')
+      toast.error('Gagal memproses gambar.')
     } finally {
       setCompressing(false)
     }

@@ -1,61 +1,50 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   BarChart3,
+  Boxes,
+  ChefHat,
   CreditCard,
+  Ellipsis,
   LayoutDashboard,
   Package,
-  Printer,
   QrCode,
   Settings,
   Users,
   Wallet,
+  X,
 } from 'lucide-react'
 
-// Icon inline untuk Inventory (hindari menambah dependensi lucide baru):
-const PackageIcon = () => (
-  <svg
-    width="18"
-    height="18"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <line x1="3" y1="3" x2="21" y2="21" />
-    <polyline points="22 6 12 13 2 6" />
-  </svg>
-)
-
 /**
- * Navigasi dashboard. Satu-satunya alasan komponen ini client: `usePathname()`.
+ * Navigasi dashboard. Satu-satunya alasan komponen ini client: usePathname()
+ * dan menu "Lainnya" di layar kecil.
  *
- * Sisa layout tetap Server Component, jadi yang ikut ke browser hanya lima
- * baris menu — bukan seluruh kerangka halaman.
+ * Di desktop semua menu tampil sebagai sidebar. Di bawah 768px hanya empat
+ * menu utama + tombol "Lainnya" yang muat di bilah bawah; sisanya dibuka
+ * sebagai bottom sheet. Sebelumnya sembilan menu dipaksa dalam satu baris,
+ * sehingga tiap tombol tinggal ~36px -- di bawah target sentuh 44px.
  *
  * State aktif dipakai dua kali dengan cara berbeda supaya tidak bergantung pada
  * warna saja (WCAG 1.4.1): `aria-current="page"` untuk pembaca layar, dan
- * atribut yang sama dipakai sebagai selector CSS untuk latar + garis kiri.
+ * atribut yang sama dipakai sebagai selector CSS untuk latar + garis penanda.
  *
  * Kenapa bukan `pathname.startsWith(href)` untuk semuanya: '/dashboard' adalah
- * prefix dari keempat href lainnya, jadi startsWith membuat "Ringkasan" ikut
- * aktif di setiap halaman. Item root dicocokkan persis, sisanya dengan prefix
- * supaya rute anak (misal /dashboard/produk/123) tetap menyalakan induknya.
+ * prefix dari semua href lain, jadi startsWith membuat "Ringkasan" ikut aktif
+ * di setiap halaman. Item root dicocokkan persis, sisanya dengan prefix supaya
+ * rute anak (misal /dashboard/produk/123) tetap menyalakan induknya.
  */
 const MENU = [
-  { href: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard, exact: true },
-  { href: '/dashboard/laporan', label: 'Laporan', icon: BarChart3 },
-  { href: '/dashboard/produk', label: 'Produk', icon: Package },
-  { href: '/dashboard/inventory', label: 'Inventory', icon: PackageIcon },
-  { href: '/dashboard/kitchen', label: 'Dapur / KDS', icon: Printer },
+  { href: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard, exact: true, primary: true },
+  { href: '/dashboard/laporan', label: 'Laporan', icon: BarChart3, primary: true },
+  { href: '/dashboard/produk', label: 'Produk', icon: Package, primary: true },
+  { href: '/dashboard/inventory', label: 'Bahan Baku', icon: Boxes },
+  { href: '/dashboard/kitchen', label: 'Dapur', icon: ChefHat, primary: true },
   { href: '/dashboard/pelanggan', label: 'Pelanggan', icon: Users },
   { href: '/dashboard/on-the-table', label: 'On the Table', icon: QrCode },
-  { href: '/dashboard/billing', label: 'Billing', icon: CreditCard },
+  { href: '/dashboard/billing', label: 'Langganan', icon: CreditCard },
   { href: '/dashboard/settings', label: 'Pengaturan', icon: Settings },
 ]
 
@@ -66,6 +55,7 @@ function isActive(pathname, { href, exact }) {
 
 export default function DashboardNav({ isAdmin }) {
   const pathname = usePathname()
+  const [moreOpen, setMoreOpen] = useState(false)
 
   const menus = isAdmin
     ? [
@@ -78,23 +68,107 @@ export default function DashboardNav({ isAdmin }) {
       ]
     : MENU
 
+  const secondaryItems = menus.filter((item) => !item.primary)
+  const secondaryActive = secondaryItems.some((item) => isActive(pathname, item))
+
+  // Kunci scroll halaman selama sheet terbuka, dan izinkan Esc untuk menutup.
+  useEffect(() => {
+    if (!moreOpen) return
+    const previousOverflow = document.body.style.overflow
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setMoreOpen(false)
+    }
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [moreOpen])
+
   return (
-    <nav className="dashboard-sidebar" aria-label="Menu dashboard">
-      {menus.map((item) => {
-        const { href, label, icon: Icon } = item
-        const active = isActive(pathname, item)
-        return (
-          <Link
-            key={href}
-            href={href}
-            className="sidebar-link"
-            aria-current={active ? 'page' : undefined}
+    <>
+      <nav className="dashboard-sidebar" aria-label="Menu dashboard">
+        {/* Urutan desktop dipertahankan; di layar kecil tautan sekunder
+            disembunyikan lewat CSS dan dipindahkan ke sheet "Lainnya". */}
+        {menus.map((item) => {
+          const { href, label, icon: Icon } = item
+          const active = isActive(pathname, item)
+          return (
+            <Link
+              key={href}
+              href={href}
+              className={`sidebar-link${item.primary ? '' : ' sidebar-link--secondary'}`}
+              aria-current={active ? 'page' : undefined}
+            >
+              <Icon size={18} aria-hidden="true" />
+              <span className="sidebar-label">{label}</span>
+            </Link>
+          )
+        })}
+
+        {secondaryItems.length > 0 && (
+          <button
+            type="button"
+            className="sidebar-link sidebar-more"
+            aria-expanded={moreOpen}
+            aria-controls="dashboard-more-menu"
+            aria-current={secondaryActive ? 'page' : undefined}
+            aria-label={secondaryActive ? 'Menu lainnya, halaman aktif ada di dalam' : 'Menu lainnya'}
+            onClick={() => setMoreOpen(true)}
           >
-            <Icon size={18} aria-hidden="true" />
-            <span className="sidebar-label">{label}</span>
-          </Link>
-        )
-      })}
-    </nav>
+            <Ellipsis size={18} aria-hidden="true" />
+            <span className="sidebar-label">Lainnya</span>
+          </button>
+        )}
+      </nav>
+
+      {moreOpen && (
+        <div
+          className="dashboard-sheet-overlay"
+          onClick={() => setMoreOpen(false)}
+        >
+          <div
+            id="dashboard-more-menu"
+            className="dashboard-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu lainnya"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="dashboard-sheet-head">
+              <span>Menu lainnya</span>
+              <button
+                type="button"
+                className="dashboard-sheet-close"
+                onClick={() => setMoreOpen(false)}
+                aria-label="Tutup menu"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="dashboard-sheet-list">
+              {secondaryItems.map((item) => {
+                const { href, label, icon: Icon } = item
+                const active = isActive(pathname, item)
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    className="sidebar-link"
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => setMoreOpen(false)}
+                  >
+                    <Icon size={20} aria-hidden="true" />
+                    <span>{label}</span>
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   )
 }

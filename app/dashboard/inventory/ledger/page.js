@@ -76,7 +76,8 @@ export default async function LedgerPage() {
           <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Kartu Stok / Ledger</h2>
           <p style={{ color: 'var(--text-muted)' }}>
             Riwayat mutasi stok bahan baku: SALE (penjualan), PURCHASE
-            (pembelian), WASTE (sisa buang), OPNAME_ADJUSTMENT (koreksi opname).
+            (pembelian), WASTE (sisa buang), OPNAME_ADJUSTMENT (koreksi opname),
+            dan REFUND (retur stok).
           </p>
         </div>
         <Link href="/dashboard/inventory" className="btn btn-secondary">
@@ -148,7 +149,7 @@ export default async function LedgerPage() {
         ) : (
           <EmptyState
             icon={
-              <span style={{ fontSize: '32px', ariaHidden: true }}>📋</span>
+              <span aria-hidden="true" style={{ fontSize: '32px' }}>📋</span>
             }
             title="Belum ada mutasi stok"
           >

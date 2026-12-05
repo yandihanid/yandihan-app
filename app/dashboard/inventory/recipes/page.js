@@ -9,7 +9,7 @@ import RecipeRow from './RecipeRow'
 export const dynamic = 'force-dynamic'
 
 export const metadata = {
-  title: 'Resep / BOM Produk',
+  title: 'Resep Produk',
 }
 
 export default async function RecipesPage() {
@@ -19,7 +19,7 @@ export default async function RecipesPage() {
   if (!store) {
     return (
       <div className="animate-fade-in flex flex-col gap-4">
-        <h2>Resep / BOM Produk</h2>
+        <h2>Resep Produk</h2>
         <Alert variant="info" live={false}>
           Buat toko dulu di Pengaturan sebelum mengatur resep.
         </Alert>
@@ -81,9 +81,9 @@ export default async function RecipesPage() {
     <div className="animate-fade-in flex flex-col gap-4">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Resep / BOM Produk</h2>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Resep Produk</h2>
           <p style={{ color: 'var(--text-muted)' }}>
-            Hubungkan produk pada Gudang Produk ke bahan baku Inventory.
+            Hubungkan produk pada halaman Produk ke bahan baku.
             <br />
             <strong>Satuan/Titipan</strong> = stok dihitung per produk (termasuk
             barang titipan). <strong>Resep</strong> = stok dihitung dari bahan baku
@@ -142,7 +142,7 @@ export default async function RecipesPage() {
         ) : (
           <EmptyState
             icon={
-              <span style={{ fontSize: '32px', ariaHidden: true }}>🍽️</span>
+              <span aria-hidden="true" style={{ fontSize: '32px' }}>🍽️</span>
             }
             title="Belum ada produk"
           >

@@ -64,7 +64,7 @@ export async function startOpnameSession(formData) {
     .eq('store_id', store.id)
 
   if (!ingredients || ingredients.length === 0) {
-    return { error: 'Belum ada bahan baku. Tambahkan bahan dulu di Inventory.' }
+    return { error: 'Belum ada bahan baku. Tambahkan bahan dulu di halaman Bahan Baku.' }
   }
 
   const items = ingredients.map((ing) => ({

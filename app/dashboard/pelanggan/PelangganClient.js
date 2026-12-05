@@ -268,14 +268,32 @@ export default function PelangganClient({ store: initialStore }) {
 
   if (store.plan !== 'pro') {
     return (
-      <div style={{ padding: '2rem', maxWidth: '600px', margin: '0 auto', textAlign: 'center' }}>
-        <h2 style={{ color: 'var(--primary-color)', fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem' }}>
-          Menu Pelanggan
-        </h2>
-        <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>
-          Fitur ini hanya tersedia untuk <strong>Paket Pro</strong>. Silakan upgrade untuk mengakses loyalty customer.
-        </p>
-        <Button href="/pricing">Lihat Paket</Button>
+      <div style={{ padding: '1.5rem', maxWidth: '640px', margin: '0 auto' }}>
+        <section className="card" style={{ padding: '2rem 1.5rem', textAlign: 'center' }}>
+          <h2 style={{ color: 'var(--primary-color)', fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '0.75rem' }}>
+            Fitur Pelanggan Terkunci
+          </h2>
+          <p style={{ color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: '1.25rem' }}>
+            Program loyalitas dan promo produk hanya tersedia di paket <strong>PRO</strong>.
+          </p>
+          <ul
+            style={{
+              display: 'grid',
+              gap: '0.5rem',
+              maxWidth: '430px',
+              margin: '0 auto 1.5rem',
+              paddingLeft: '1.25rem',
+              textAlign: 'left',
+              color: 'var(--text-main)',
+              lineHeight: 1.5,
+            }}
+          >
+            <li>Menyimpan riwayat kunjungan pelanggan.</li>
+            <li>Memberi diskon otomatis setelah jumlah kunjungan tertentu.</li>
+            <li>Membuat promo per produk dengan batas pemakaian.</li>
+          </ul>
+          <Button href="/dashboard/billing">Aktifkan Paket PRO</Button>
+        </section>
       </div>
     )
   }

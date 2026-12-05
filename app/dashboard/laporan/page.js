@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { createClient } from '@/utils/supabase/server'
 import { verifySession, getMyStore } from '@/lib/dal'
 import { isPro, planTier } from '@/lib/plan'
-import { wibDateString, wibDayRange, wibLabel, wibMonthRange } from '@/lib/time'
+import { wibDateString, wibDayRange, wibLabel, wibLastDaysRange, wibMonthRange } from '@/lib/time'
 import { formatRupiah } from '@/lib/format'
 
 export const dynamic = 'force-dynamic'
@@ -12,10 +12,15 @@ const PAYMENT_FILTERS = new Set(['ALL', 'CASH', 'QRIS/TF'])
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const DAY_MS = 24 * 60 * 60 * 1000
 
-function defaultDates() {
-  const [year, month] = wibDateString().split('-')
-  const range = wibMonthRange(year, month)
+function monthDates(offset = 0, now = new Date()) {
+  const [year, month] = wibDateString(now).split('-').map(Number)
+  const target = new Date(Date.UTC(year, month - 1 + offset, 1))
+  const range = wibMonthRange(target.getUTCFullYear(), target.getUTCMonth() + 1)
   return { from: wibDateString(range.start), to: wibDateString(new Date(new Date(range.end).getTime() - DAY_MS)) }
+}
+
+function defaultDates(now = new Date()) {
+  return monthDates(0, now)
 }
 
 function isValidWibDate(value) {
@@ -140,6 +145,15 @@ export default async function LaporanPage({ searchParams }) {
   const filter = PAYMENT_FILTERS.has(params.filter) ? params.filter : 'ALL'
   const dates = parseDates(params)
 
+  const now = new Date()
+  const today = wibDateString(now)
+  const quickRanges = [
+    { label: 'Hari ini', dates: { from: today, to: today } },
+    { label: '7 hari', dates: { from: wibDateString(new Date(wibLastDaysRange(7, now).start)), to: today } },
+    { label: 'Bulan ini', dates: monthDates(0, now) },
+    { label: 'Bulan lalu', dates: monthDates(-1, now) },
+  ]
+
   await verifySession('/dashboard/laporan')
   const store = await getMyStore()
   if (!store) redirect('/dashboard/settings')
@@ -180,6 +194,22 @@ export default async function LaporanPage({ searchParams }) {
             <Link key={value} href={reportHref(value, dates)} aria-current={filter === value ? 'page' : undefined} style={pillStyle(filter === value)}>{label}</Link>
           ))}
         </div>
+      </div>
+
+      <div role="group" aria-label="Rentang laporan cepat" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+        {quickRanges.map((range) => {
+          const active = dates.from === range.dates.from && dates.to === range.dates.to
+          return (
+            <Link
+              key={range.label}
+              href={reportHref(filter, range.dates)}
+              className={`btn btn-sm ${active ? 'btn-primary' : 'btn-secondary'}`}
+              aria-current={active ? 'page' : undefined}
+            >
+              {range.label}
+            </Link>
+          )
+        })}
       </div>
 
       <form method="get" className="card" style={{ display: 'flex', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', padding: '1rem' }}>
@@ -235,7 +265,7 @@ function UpgradeNotice() {
     <section className="card" aria-labelledby="upgrade-report-title" style={{ background: 'var(--secondary-color)', borderColor: 'var(--primary-light)' }}>
       <h3 id="upgrade-report-title" style={{ fontSize: '1.125rem' }}>Buka laporan lanjutan dengan PRO</h3>
       <p style={{ color: 'var(--text-muted)', margin: '0.35rem 0 1rem' }}>Lihat produk terlaris, performa kasir, pembagian pembayaran, dan tren harian.</p>
-      <Link className="btn btn-primary" href="/pricing">Lihat paket PRO</Link>
+      <Link className="btn btn-primary" href="/dashboard/billing">Lihat paket PRO</Link>
     </section>
   )
 }
