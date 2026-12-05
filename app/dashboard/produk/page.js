@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { createClient } from '@/utils/supabase/server'
 import { Package } from 'lucide-react'
 import { verifySession, getMyStore } from '@/lib/dal'
@@ -37,7 +38,7 @@ export const metadata = {
  * sudah memakai template `%s | ${SITE_NAME}`, jadi versi lama menghasilkan
  * "Gudang Produk - Yandihan | Yandihan Kasir".
  */
-export default async function GudangProduk() {
+export default async function GudangProduk({ searchParams }) {
   await verifySession('/dashboard/produk')
 
   const store = await getMyStore()
@@ -105,6 +106,18 @@ export default async function GudangProduk() {
   // kategori yang belum dipakai produk mana pun tidak berguna.
   const categories = collectCategories(productRows)
 
+  const params = (await searchParams) || {}
+  const q = typeof params.q === 'string' ? params.q.trim().slice(0, 80) : ''
+  const rawCategory = typeof params.category === 'string' ? params.category.trim() : ''
+  const category = categories.includes(rawCategory) ? rawCategory : ''
+  const hasFilter = Boolean(q || category)
+  const normalizedQuery = q.toLowerCase()
+  const filteredRows = productRows.filter((product) => {
+    if (category && (product.category || '') !== category) return false
+    if (!normalizedQuery) return true
+    return `${product.name || ''} ${product.category || ''}`.toLowerCase().includes(normalizedQuery)
+  })
+
   return (
     <div className="animate-fade-in flex flex-col gap-4">
       <h2>Produk</h2>
@@ -123,14 +136,53 @@ export default async function GudangProduk() {
         </Alert>
       )}
 
-      <section className="card">
-        <h3>Tambah Produk Baru</h3>
-        <ProductForm storeId={store.id} categories={categories} />
-      </section>
+      <details className="card" open={productRows.length === 0} style={{ padding: '1rem' }}>
+        <summary style={{ cursor: 'pointer', fontWeight: '600' }}>Tambah Produk Baru</summary>
+        <div style={{ marginTop: '1rem' }}>
+          <ProductForm storeId={store.id} categories={categories} />
+        </div>
+      </details>
+
+      {productRows.length > 0 && (
+        <form
+          method="get"
+          role="search"
+          className="card"
+          style={{ padding: '1rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'flex-end' }}
+        >
+          <label className="form-group" style={{ flex: '2 1 240px', margin: 0 }}>
+            <span className="label">Cari produk</span>
+            <input
+              className="input"
+              type="search"
+              name="q"
+              defaultValue={q}
+              placeholder="Nama atau kategori..."
+            />
+          </label>
+
+          <label className="form-group" style={{ flex: '1 1 180px', margin: 0 }}>
+            <span className="label">Kategori</span>
+            <select className="input" name="category" defaultValue={category}>
+              <option value="">Semua kategori</option>
+              {categories.map((item) => (
+                <option key={item} value={item}>{item}</option>
+              ))}
+            </select>
+          </label>
+
+          <button className="btn btn-primary" type="submit">Cari</button>
+          {hasFilter && (
+            <Link href="/dashboard/produk" className="btn btn-secondary">Reset</Link>
+          )}
+        </form>
+      )}
 
       <section className="card">
-        <h3>Daftar Produk ({productRows.length})</h3>
-        {productRows.length ? (
+        <h3>
+          Daftar Produk ({hasFilter ? `${filteredRows.length} dari ${productRows.length}` : productRows.length})
+        </h3>
+        {filteredRows.length ? (
           <div className="table-scroll">
             <table>
               <thead>
@@ -143,19 +195,27 @@ export default async function GudangProduk() {
                 </tr>
               </thead>
               <tbody>
-                {productRows.map((product) => (
+                {filteredRows.map((product) => (
                   <ProductRow key={product.id} product={product} categories={categories} />
                 ))}
               </tbody>
             </table>
           </div>
-        ) : (
+        ) : productRows.length === 0 ? (
           <EmptyState
             icon={<Package size={32} aria-hidden="true" />}
             title="Belum ada produk"
           >
             Tambahkan minimal satu produk lewat form di atas supaya kasir punya
             sesuatu untuk dijual.
+          </EmptyState>
+        ) : (
+          <EmptyState
+            icon={<Package size={32} aria-hidden="true" />}
+            title="Tidak ada produk yang cocok"
+          >
+            Coba kata kunci atau kategori lain, atau{' '}
+            <Link href="/dashboard/produk">reset filter</Link>.
           </EmptyState>
         )}
       </section>

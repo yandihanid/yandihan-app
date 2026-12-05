@@ -5,6 +5,7 @@ import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
 import Money from '@/components/ui/Money'
 import { useToast } from '@/components/ui/Toast'
+import { csvRowsToText } from '@/lib/csv'
 
 /**
  * Isi halaman /dashboard/pelanggan.
@@ -16,11 +17,23 @@ import { useToast } from '@/components/ui/Toast'
  * Sekarang juga menampilkan manajemen promo (nama, produk, tipe diskon, batas pakai).
  */
 
+const CUSTOMERS_PER_PAGE = 20
+
+function whatsappHref(phone) {
+  const digits = String(phone || '').replace(/\D/g, '')
+  if (!digits) return null
+  if (digits.startsWith('0')) return `https://wa.me/62${digits.slice(1)}`
+  if (digits.startsWith('62')) return `https://wa.me/${digits}`
+  return `https://wa.me/62${digits}`
+}
+
 export default function PelangganClient({ store: initialStore }) {
   const toast = useToast()
   const [store, setStore] = useState(initialStore)
   const [customers, setCustomers] = useState([])
   const [customersLoading, setCustomersLoading] = useState(false)
+  const [customerSearch, setCustomerSearch] = useState('')
+  const [customerPage, setCustomerPage] = useState(1)
   const [pelangganEnabled, setPelangganEnabled] = useState(!!initialStore.pelanggan_enabled)
   const [visitThreshold, setVisitThreshold] = useState(initialStore.visit_threshold ?? 5)
   const [discountPercent, setDiscountPercent] = useState(initialStore.discount_percent ?? 10)
@@ -298,6 +311,43 @@ export default function PelangganClient({ store: initialStore }) {
     )
   }
 
+  const normalizedSearch = customerSearch.trim().toLowerCase()
+  const filteredCustomers = customers.filter((cust) => {
+    if (!normalizedSearch) return true
+    return `${cust.name || ''} ${cust.phone || ''}`.toLowerCase().includes(normalizedSearch)
+  })
+  const totalCustomerPages = Math.max(1, Math.ceil(filteredCustomers.length / CUSTOMERS_PER_PAGE))
+  const safeCustomerPage = Math.min(customerPage, totalCustomerPages)
+  const pagedCustomers = filteredCustomers.slice(
+    (safeCustomerPage - 1) * CUSTOMERS_PER_PAGE,
+    safeCustomerPage * CUSTOMERS_PER_PAGE
+  )
+
+  const downloadCustomersCsv = () => {
+    const rows = [['Nama', 'Nomor WA', 'Kunjungan', 'Total Belanja', 'Diskon Aktif']]
+    for (const cust of filteredCustomers) {
+      const visitCount = Number(cust.visit_count ?? 0)
+      const getsDiscount = visitCount >= Number(visitThreshold)
+      rows.push([
+        cust.name || '',
+        cust.phone || '',
+        visitCount,
+        Number(cust.total_spent ?? 0),
+        getsDiscount ? `${discountPercent}%` : 'Belum',
+      ])
+    }
+
+    const blob = new Blob([csvRowsToText(rows)], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `pelanggan-${new Date().toISOString().slice(0, 10)}.csv`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 0)
+  }
+
   return (
     <div style={{ padding: '1.5rem', maxWidth: '800px', margin: '0 auto' }}>
       <h2
@@ -445,9 +495,23 @@ export default function PelangganClient({ store: initialStore }) {
       {/* Customer list */}
       {pelangganEnabled && (
         <div className="card" style={{ padding: '1rem' }}>
-          <h3 style={{ fontWeight: '600', marginBottom: '1rem' }}>
-            Daftar Pelanggan
-          </h3>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
+            <div>
+              <h3 style={{ fontWeight: '600', margin: 0 }}>Daftar Pelanggan</h3>
+              <p style={{ margin: '0.25rem 0 0', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                Cari berdasarkan nama atau nomor WA. File CSV mengikuti hasil pencarian.
+              </p>
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={downloadCustomersCsv}
+              disabled={customersLoading || filteredCustomers.length === 0}
+            >
+              Download CSV
+            </Button>
+          </div>
+
           {customersLoading && (
             <p style={{ color: 'var(--text-muted)' }}>
               Memuat daftar pelanggan...
@@ -459,77 +523,147 @@ export default function PelangganClient({ store: initialStore }) {
             </p>
           )}
           {!customersLoading && customers.length > 0 && (
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
-              <thead>
-                <tr style={{ borderBottom: '2px solid var(--border-color)', backgroundColor: '#f8fafc' }}>
-                  <th style={{ textAlign: 'left', padding: '0.625rem 0.75rem' }}>Nama</th>
-                  <th style={{ textAlign: 'left', padding: '0.625rem 0.75rem' }}>Nomor WA</th>
-                  <th style={{ textAlign: 'center', padding: '0.625rem 0.75rem' }}>Kunjungan</th>
-                  <th style={{ textAlign: 'right', padding: '0.625rem 0.75rem' }}>Total Belanja</th>
-                  <th style={{ textAlign: 'center', padding: '0.625rem 0.75rem' }}>Diskon Aktif</th>
-                </tr>
-              </thead>
-              <tbody>
-                {customers.map((cust) => {
-                  const getsDiscount = cust.visit_count >= visitThreshold
-                  return (
-                    <tr
-                      key={cust.id}
-                      style={{ borderBottom: '1px solid var(--border-color)' }}
-                    >
-                      <td style={{ padding: '0.625rem 0.75rem', fontWeight: '500' }}>{cust.name}</td>
-                      <td style={{ padding: '0.625rem 0.75rem' }}>
-                        <a
-                          href={`https://wa.me/62${cust.phone.replace(/^0/, '').replace(/\D/g, '')}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{ color: '#16a34a', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
-                        >
-                          💬 {cust.phone}
-                        </a>
-                      </td>
-                      <td style={{ padding: '0.625rem 0.75rem', textAlign: 'center' }}>
-                        <span style={{
-                          display: 'inline-block',
-                          minWidth: '2rem',
-                          padding: '0.15rem 0.5rem',
-                          borderRadius: '999px',
-                          backgroundColor: '#eff6ff',
-                          color: '#1d4ed8',
-                          fontWeight: '700',
-                          fontSize: '0.85rem'
-                        }}>
-                          {cust.visit_count ?? 0}x
-                        </span>
-                      </td>
-                      <td style={{ padding: '0.625rem 0.75rem', textAlign: 'right', fontWeight: '500' }}>
-                        <Money value={cust.total_spent ?? 0} />
-                      </td>
-                      <td style={{ padding: '0.625rem 0.75rem', textAlign: 'center' }}>
-                        {getsDiscount ? (
-                          <span style={{
-                            display: 'inline-block',
-                            padding: '0.2rem 0.6rem',
-                            borderRadius: '999px',
-                            backgroundColor: '#f0fdf4',
-                            color: '#16a34a',
-                            fontWeight: '700',
-                            fontSize: '0.8rem',
-                            border: '1px solid #86efac'
-                          }}>
-                            🏷️ {discountPercent}% OFF
-                          </span>
-                        ) : (
-                          <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                            {`${visitThreshold - (cust.visit_count ?? 0)} lagi`}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                <input
+                  className="input"
+                  type="search"
+                  value={customerSearch}
+                  onChange={(e) => {
+                    setCustomerSearch(e.target.value)
+                    setCustomerPage(1)
+                  }}
+                  placeholder="Cari nama atau nomor WA..."
+                  aria-label="Cari pelanggan"
+                  style={{ flex: '1 1 240px', maxWidth: '360px' }}
+                />
+                <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                  {filteredCustomers.length} pelanggan
+                </span>
+              </div>
+
+              {filteredCustomers.length === 0 ? (
+                <p style={{ color: 'var(--text-muted)' }}>
+                  Tidak ada pelanggan yang cocok.{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomerSearch('')
+                      setCustomerPage(1)
+                    }}
+                    style={{ background: 'none', border: 0, padding: 0, color: 'var(--primary-color)', cursor: 'pointer', textDecoration: 'underline', font: 'inherit' }}
+                  >
+                    Reset pencarian
+                  </button>
+                </p>
+              ) : (
+                <>
+                  <div className="table-scroll">
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
+                      <thead>
+                        <tr style={{ borderBottom: '2px solid var(--border-color)', backgroundColor: '#f8fafc' }}>
+                          <th style={{ textAlign: 'left', padding: '0.625rem 0.75rem' }}>Nama</th>
+                          <th style={{ textAlign: 'left', padding: '0.625rem 0.75rem' }}>Nomor WA</th>
+                          <th style={{ textAlign: 'center', padding: '0.625rem 0.75rem' }}>Kunjungan</th>
+                          <th style={{ textAlign: 'right', padding: '0.625rem 0.75rem' }}>Total Belanja</th>
+                          <th style={{ textAlign: 'center', padding: '0.625rem 0.75rem' }}>Diskon Aktif</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pagedCustomers.map((cust) => {
+                          const visitCount = Number(cust.visit_count ?? 0)
+                          const getsDiscount = visitCount >= Number(visitThreshold)
+                          const waHref = whatsappHref(cust.phone)
+                          return (
+                            <tr
+                              key={cust.id}
+                              style={{ borderBottom: '1px solid var(--border-color)' }}
+                            >
+                              <td style={{ padding: '0.625rem 0.75rem', fontWeight: '500' }}>{cust.name}</td>
+                              <td style={{ padding: '0.625rem 0.75rem' }}>
+                                {waHref ? (
+                                  <a
+                                    href={waHref}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{ color: '#16a34a', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
+                                  >
+                                    💬 {cust.phone}
+                                  </a>
+                                ) : (
+                                  <span style={{ color: 'var(--text-muted)' }}>-</span>
+                                )}
+                              </td>
+                              <td style={{ padding: '0.625rem 0.75rem', textAlign: 'center' }}>
+                                <span style={{
+                                  display: 'inline-block',
+                                  minWidth: '2rem',
+                                  padding: '0.15rem 0.5rem',
+                                  borderRadius: '999px',
+                                  backgroundColor: '#eff6ff',
+                                  color: '#1d4ed8',
+                                  fontWeight: '700',
+                                  fontSize: '0.85rem'
+                                }}>
+                                  {visitCount}x
+                                </span>
+                              </td>
+                              <td style={{ padding: '0.625rem 0.75rem', textAlign: 'right', fontWeight: '500' }}>
+                                <Money value={cust.total_spent ?? 0} />
+                              </td>
+                              <td style={{ padding: '0.625rem 0.75rem', textAlign: 'center' }}>
+                                {getsDiscount ? (
+                                  <span style={{
+                                    display: 'inline-block',
+                                    padding: '0.2rem 0.6rem',
+                                    borderRadius: '999px',
+                                    backgroundColor: '#f0fdf4',
+                                    color: '#16a34a',
+                                    fontWeight: '700',
+                                    fontSize: '0.8rem',
+                                    border: '1px solid #86efac'
+                                  }}>
+                                    🏷️ {discountPercent}% OFF
+                                  </span>
+                                ) : (
+                                  <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                                    {`${Math.max(Number(visitThreshold) - visitCount, 0)} lagi`}
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {totalCustomerPages > 1 && (
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginTop: '0.75rem' }}>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={safeCustomerPage <= 1}
+                        onClick={() => setCustomerPage(Math.max(1, safeCustomerPage - 1))}
+                      >
+                        Sebelumnya
+                      </Button>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                        Halaman {safeCustomerPage} dari {totalCustomerPages}
+                      </span>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={safeCustomerPage >= totalCustomerPages}
+                        onClick={() => setCustomerPage(Math.min(totalCustomerPages, safeCustomerPage + 1))}
+                      >
+                        Berikutnya
+                      </Button>
+                    </div>
+                  )}
+                </>
+              )}
+            </>
           )}
         </div>
       )}

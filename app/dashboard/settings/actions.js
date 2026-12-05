@@ -485,3 +485,37 @@ export async function rotateStoreCashierToken(storeId) {
   revalidatePath('/dashboard')
   return { success: true, token: data.cashier_token }
 }
+
+/**
+ * Ganti password akun pemilik toko.
+ *
+ * Ini password untuk masuk ke dashboard, bukan password akun kasir. Password
+ * kasir tetap dikelola di bagian Link & Akun Kasir. Supabase membatasi password
+ * maksimal 72 byte, jadi batas itu diperiksa sebelum memanggil Auth.
+ */
+export async function updatePassword(formData) {
+  const password = String(formData.get('password') || '')
+  const confirmPassword = String(formData.get('confirmPassword') || '')
+
+  if (password.length < 8) return { error: 'Password baru minimal 8 karakter.' }
+  if (new TextEncoder().encode(password).length > 72) return { error: 'Password baru terlalu panjang.' }
+  if (password !== confirmPassword) return { error: 'Konfirmasi password tidak cocok.' }
+
+  const { user, error: authErr } = await requireUser()
+  if (authErr) return { error: authErr }
+
+  const supabase = await createClient()
+  const { error } = await supabase.auth.updateUser({ password })
+  if (error) return { error: error.message || 'Gagal memperbarui password.' }
+
+  await auditLog({
+    storeId: null,
+    userId: user.id,
+    action: 'update_password',
+    targetType: 'user',
+    targetId: user.id,
+    details: {},
+  })
+
+  return { success: true }
+}

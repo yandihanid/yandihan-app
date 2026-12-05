@@ -41,6 +41,11 @@ function reportHref(filter, dates) {
   return `/dashboard/laporan?filter=${encodeURIComponent(filter)}&from=${dates.from}&to=${dates.to}`
 }
 
+function exportHref(storeId, filter, dates) {
+  const params = new URLSearchParams({ storeId, filter, from: dates.from, to: dates.to })
+  return `/api/export/laporan?${params.toString()}`
+}
+
 function pillStyle(active) {
   return {
     padding: '0.5rem 0.8rem', borderRadius: '6px', fontSize: '0.875rem', fontWeight: '600',
@@ -196,20 +201,25 @@ export default async function LaporanPage({ searchParams }) {
         </div>
       </div>
 
-      <div role="group" aria-label="Rentang laporan cepat" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-        {quickRanges.map((range) => {
-          const active = dates.from === range.dates.from && dates.to === range.dates.to
-          return (
-            <Link
-              key={range.label}
-              href={reportHref(filter, range.dates)}
-              className={`btn btn-sm ${active ? 'btn-primary' : 'btn-secondary'}`}
-              aria-current={active ? 'page' : undefined}
-            >
-              {range.label}
-            </Link>
-          )
-        })}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div role="group" aria-label="Rentang laporan cepat" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+          {quickRanges.map((range) => {
+            const active = dates.from === range.dates.from && dates.to === range.dates.to
+            return (
+              <Link
+                key={range.label}
+                href={reportHref(filter, range.dates)}
+                className={`btn btn-sm ${active ? 'btn-primary' : 'btn-secondary'}`}
+                aria-current={active ? 'page' : undefined}
+              >
+                {range.label}
+              </Link>
+            )
+          })}
+        </div>
+        <a className="btn btn-secondary btn-sm" href={exportHref(store.id, filter, dates)}>
+          Download CSV
+        </a>
       </div>
 
       <form method="get" className="card" style={{ display: 'flex', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', padding: '1rem' }}>

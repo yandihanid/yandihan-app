@@ -1,7 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import Button from '@/components/ui/Button'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import Modal from '@/components/ui/Modal'
 
 function getBaseUrl() {
   if (typeof window !== 'undefined') return window.location.origin
@@ -25,6 +27,11 @@ export default function OnTheTableManager({ storeId, storeName }) {
   const [printPreview, setPrintPreview] = useState(false)
   const [pendingDelete, setPendingDelete] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [editingTable, setEditingTable] = useState(null)
+  const [editLabel, setEditLabel] = useState('')
+  const [editNote, setEditNote] = useState('')
+  const [editError, setEditError] = useState(null)
+  const [savingEdit, setSavingEdit] = useState(false)
 
   const fetchTables = useCallback(async () => {
     const res = await fetch(`/api/on-the-table/tables?storeId=${storeId}`)
@@ -114,6 +121,47 @@ export default function OnTheTableManager({ storeId, storeName }) {
       setPendingDelete(null)
     } finally {
       setDeleting(false)
+    }
+  }
+
+  const openEdit = (table) => {
+    setEditingTable(table)
+    setEditLabel(table.label || '')
+    setEditNote(table.note || '')
+    setEditError(null)
+    setError(null)
+    setNotice(null)
+  }
+
+  const closeEdit = () => {
+    setEditingTable(null)
+    setEditError(null)
+  }
+
+  const saveEdit = async (e) => {
+    e.preventDefault()
+    if (!editingTable) return
+    setSavingEdit(true)
+    setEditError(null)
+    try {
+      const res = await fetch('/api/on-the-table/tables', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ storeId, id: editingTable.id, label: editLabel, note: editNote }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setEditError(data.error || 'Gagal menyimpan perubahan meja.')
+        return
+      }
+      setTables((prev) => prev.map((t) => (t.id === data.id ? data : t)))
+      setPreviewTable((prev) => (prev && prev.id === data.id ? data : prev))
+      setEditingTable(null)
+      setNotice(`Meja ${data.table_number} berhasil diperbarui.`)
+    } catch {
+      setEditError('Terjadi kesalahan saat menyimpan perubahan meja.')
+    } finally {
+      setSavingEdit(false)
     }
   }
 
@@ -281,12 +329,15 @@ export default function OnTheTableManager({ storeId, storeName }) {
                 />
               </button>
               {t.note && <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>{t.note}</div>}
-              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem' }}>
+              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
                 <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setPreviewTable(t)}>
                   Lihat
                 </button>
                 <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => printTable(t)}>
                   Cetak
+                </button>
+                <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => openEdit(t)}>
+                  Edit
                 </button>
                 <button type="button" className="btn btn-ghost" onClick={() => setPendingDelete(t)} aria-label={`Hapus Meja ${t.table_number}`}>
                   Hapus
@@ -375,6 +426,53 @@ export default function OnTheTableManager({ storeId, storeName }) {
           </div>
         </div>
       )}
+
+      <Modal
+        open={!!editingTable}
+        onClose={closeEdit}
+        title={editingTable ? `Edit Meja ${editingTable.table_number}` : 'Edit Meja'}
+        actions={
+          <>
+            <Button variant="secondary" size="sm" onClick={closeEdit} disabled={savingEdit}>
+              Batal
+            </Button>
+            <Button type="submit" form="edit-table-form" size="sm" disabled={savingEdit}>
+              {savingEdit ? 'Menyimpan…' : 'Simpan'}
+            </Button>
+          </>
+        }
+      >
+        <form id="edit-table-form" onSubmit={saveEdit} style={{ display: 'grid', gap: '0.75rem' }}>
+          <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.875rem' }}>
+            Nomor meja tidak bisa diubah karena QR yang sudah dicetak memakai nomor ini.
+          </p>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.85rem' }}>
+            Label (opsional)
+            <input
+              className="input"
+              value={editLabel}
+              onChange={(e) => setEditLabel(e.target.value)}
+              maxLength={80}
+              placeholder="contoh: VIP / Teras"
+            />
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.85rem' }}>
+            Catatan (opsional)
+            <input
+              className="input"
+              value={editNote}
+              onChange={(e) => setEditNote(e.target.value)}
+              maxLength={120}
+              placeholder="contoh: dekat jendela"
+            />
+          </label>
+          {editError && (
+            <p role="alert" style={{ margin: 0, color: 'var(--danger-color, #dc2626)' }}>
+              {editError}
+            </p>
+          )}
+        </form>
+      </Modal>
 
       <ConfirmDialog
         open={!!pendingDelete}

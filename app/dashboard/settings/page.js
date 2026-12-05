@@ -3,6 +3,7 @@ import { verifySession, getMyStore } from '@/lib/dal'
 import { isPro, maxCashiers, hasOnTableFeature } from '@/lib/plan'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
+import AccountSettingsForm from './AccountSettingsForm'
 import AddCashierForm from './AddCashierForm'
 import CashierRow from './CashierRow'
 import SettingToggle from './SettingToggle'
@@ -54,7 +55,7 @@ const TOGGLES = [
 ]
 
 export default async function SettingsPage() {
-  await verifySession('/dashboard/settings')
+  const user = await verifySession('/dashboard/settings')
 
   // getMyStore(): maybeSingle() + order/limit. .single() dulu melempar PGRST116
   // untuk pemilik dengan lebih dari satu toko (temuan C11). Halaman ini juga
@@ -117,6 +118,15 @@ export default async function SettingsPage() {
             Simpan nama toko dulu, setelah itu pengaturan lain bisa diatur di sini.
           </Alert>
         )}
+      </section>
+
+      <section className="card">
+        <h3>Akun</h3>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginTop: 0 }}>
+          Kelola password untuk masuk ke dashboard. Ini berbeda dari akun kasir
+          yang dipakai di link toko.
+        </p>
+        <AccountSettingsForm email={user?.email} />
       </section>
 
       <section className="card">
