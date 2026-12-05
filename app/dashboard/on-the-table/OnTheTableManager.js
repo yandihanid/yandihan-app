@@ -334,7 +334,15 @@ export default function OnTheTableManager({ storeId, storeName }) {
                     <div style={{ fontSize: '0.65rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#64748b' }}>{storeName}</div>
                     <strong style={{ display: 'block', fontSize: '1.1rem' }}>Meja {t.table_number}</strong>
                     {t.label && <div style={{ fontSize: '0.75rem', color: '#334155' }}>{t.label}</div>}
-                    <img src={qrUrl(storeId, t.table_number, 180)} alt={`QR Meja ${t.table_number}`} style={{ width: 120, height: 120, margin: '0.5rem auto', display: 'block' }} />
+                    <img
+                      src={qrUrl(storeId, t.table_number, 180)}
+                      alt={`QR Meja ${t.table_number}`}
+                      loading="lazy"
+                      decoding="async"
+                      width={120}
+                      height={120}
+                      style={{ width: 120, height: 120, margin: '0.5rem auto', display: 'block' }}
+                    />
                     <div style={{ fontSize: '0.65rem', fontWeight: 700 }}>Scan untuk pesan & bayar</div>
                     {t.note && <div style={{ fontSize: '0.65rem', color: '#64748b' }}>{t.note}</div>}
                   </div>

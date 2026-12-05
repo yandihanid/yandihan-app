@@ -106,6 +106,10 @@ export default function ProductRow({ product, categories = [] }) {
             <img
               src={product.image_url}
               alt={product.name}
+              loading="lazy"
+              decoding="async"
+              width={36}
+              height={36}
               style={{
                 width: 36,
                 height: 36,

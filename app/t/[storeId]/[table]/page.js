@@ -107,8 +107,26 @@ export default async function TableOrderPage({ params, searchParams }) {
   const tableNumber = Number.parseInt(table, 10)
 
   const supabase = createServiceClient()
+  const tableValid = Number.isFinite(tableNumber) && tableNumber >= 1
+  const needsMenu = !query?.order
 
-  const { data: store } = await loadStore(supabase, storeId)
+  // Mulai katalog & meja bersamaan dengan pembacaan toko. `storeId` sudah
+  // tersedia dari URL, jadi kedua query itu tidak perlu menunggu toko selesai
+  // dibaca. Pada jalur normal halaman ini hanya membayar satu round-trip,
+  // bukan dua. Kalau tokonya ternyata tidak valid, hasilnya cukup dibuang.
+  const storePromise = loadStore(supabase, storeId)
+  const productsPromise = needsMenu ? loadProducts(supabase, storeId) : null
+  const tablePromise =
+    needsMenu && tableValid
+      ? supabase
+          .from('store_tables')
+          .select('table_number, label, note')
+          .eq('store_id', storeId)
+          .eq('table_number', tableNumber)
+          .maybeSingle()
+      : null
+
+  const { data: store } = await storePromise
 
   if (!store) {
     return <Notice title="Toko tidak ditemukan" message="Periksa kembali tautan atau QR yang Anda pindai." />
@@ -125,7 +143,7 @@ export default async function TableOrderPage({ params, searchParams }) {
     )
   }
 
-  if (!Number.isFinite(tableNumber) || tableNumber < 1) {
+  if (!tableValid) {
     return (
       <Notice
         title="Nomor meja tidak valid"
@@ -154,13 +172,8 @@ export default async function TableOrderPage({ params, searchParams }) {
   }
 
   const [{ data: products }, { data: tableRow }] = await Promise.all([
-    loadProducts(supabase, store.id),
-    supabase
-      .from('store_tables')
-      .select('table_number, label, note')
-      .eq('store_id', store.id)
-      .eq('table_number', tableNumber)
-      .maybeSingle(),
+    productsPromise,
+    tablePromise,
   ])
 
   return (

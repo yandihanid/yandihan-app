@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { MailCheck, Send } from 'lucide-react'
-import { createClient } from '@/utils/supabase/client'
 import { authErrorMessage } from '@/lib/authErrors'
 import { SITE_URL } from '@/lib/site'
 import Alert from '@/components/ui/Alert'
@@ -35,9 +34,10 @@ export default function ForgotPasswordForm() {
     setLoading(true)
     setError(null)
 
-    const supabase = createClient()
-
     try {
+      // Supabase dimuat saat dibutuhkan saja agar halaman ini tetap ringan.
+      const { createClient } = await import('@/utils/supabase/client')
+      const supabase = createClient()
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${SITE_URL}/auth/callback?next=/reset-password`,
       })

@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { KeyRound } from 'lucide-react'
-import { createClient } from '@/utils/supabase/client'
 import { authErrorMessage } from '@/lib/authErrors'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
@@ -44,9 +43,11 @@ export default function ResetPasswordForm() {
     }
 
     setLoading(true)
-    const supabase = createClient()
 
     try {
+      // Muat Supabase saat menyimpan, bukan saat halaman dirender.
+      const { createClient } = await import('@/utils/supabase/client')
+      const supabase = createClient()
       const { error: updateError } = await supabase.auth.updateUser({ password })
 
       if (updateError) {

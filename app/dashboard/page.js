@@ -37,8 +37,7 @@ export default async function Dashboard({ searchParams }) {
     )
   }
 
-  const onboarding = await getOnboardingState(store.id)
-  const isOnboarding = onboarding.transactionCount === 0
+  const onboardingPromise = getOnboardingState(store.id)
 
   // Batas hari dihitung SEKALI di server menurut WIB, lalu diturunkan sebagai
   // prop ke komponen realtime. Dulu server memakai zona waktu mesinnya (UTC di
@@ -51,14 +50,25 @@ export default async function Dashboard({ searchParams }) {
   const supabase = await createClient()
   let query = supabase
     .from('transactions')
-    .select('*, cashiers(name)')
+    // Hanya kolom yang dipakai tabel. `select('*')` ikut mengirim kolom besar
+    // (mis. payload/receipt) yang tidak pernah dirender dan membuat respons
+    // makin berat seiring riwayat transaksi bertambah.
+    .select(
+      'id, created_at, product_name, customer_name, customer_phone, payment_method, amount, discount_percent, receipt_url, cashiers(name)'
+    )
     .eq('store_id', store.id)
     .order('created_at', { ascending: false })
 
   if (filter !== 'ALL') query = query.eq('payment_method', filter)
   if (range) query = query.gte('created_at', range.start).lt('created_at', range.end)
 
-  const { data: transactions } = await query
+  // Checklist onboarding dan daftar transaksi tidak saling bergantung, jadi
+  // jalankan bersamaan alih-alih menunggu satu per satu.
+  const [onboarding, { data: transactions }] = await Promise.all([
+    onboardingPromise,
+    query,
+  ])
+  const isOnboarding = onboarding.transactionCount === 0
 
   // planTier(), bukan store.subscription_tier mentah: PRO yang masa aktifnya
   // sudah lewat kini dihitung GRATIS di seluruh aplikasi (temuan C9).

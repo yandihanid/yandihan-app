@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { verifySession, getMyStore } from '@/lib/dal'
 import {
@@ -45,16 +46,15 @@ export default async function BillingPage() {
   const activePro = isPro(store)
   const expiryDate = store.subscription_end_date ? new Date(store.subscription_end_date) : null
 
-  // Periksa sendiri order yang masih pending ke Xendit SEBELUM daftar dibaca.
-  // Webhook adalah jalur utama, tapi kalau notifikasinya tidak datang (mode
-  // test, URL webhook salah, atau APP_URL belum diisi) pembeli yang sudah
-  // membayar tidak boleh terjebak melihat tombol "beli" lagi.
-  await reconcilePendingOrders(store.id)
-
-  // Bersihkan order pending yang sudah kedaluwarsa SEBELUM daftar dibaca,
-  // supaya riwayat tidak menampilkan "menunggu" untuk pembayaran yang sudah
-  // tidak mungkin diselesaikan.
-  await expireStaleSubscriptionOrders()
+  // Rekonsiliasi & pembersihan order berjalan SETELAH respons terkirim.
+  // Keduanya bisa memanggil Xendit dan database; dulu keduanya menahan render
+  // halaman billing padahal hasilnya baru terlihat pada kunjungan berikutnya
+  // (store sudah dibaca di atas). Urutannya tetap dijaga: selamatkan order
+  // yang sudah dibayar dulu, baru tandai yang kedaluwarsa.
+  after(async () => {
+    await reconcilePendingOrders(store.id)
+    await expireStaleSubscriptionOrders()
+  })
 
   // Ambil riwayat order langganan toko (hanya yang sudah lunas)
   const supabase = await createClient()

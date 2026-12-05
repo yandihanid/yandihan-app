@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { createClient } from '@/utils/supabase/client'
 import { formatRupiah, formatDateTimeWib } from '@/lib/format'
 
 /**
@@ -66,53 +65,71 @@ export default function RealtimeTransactions({
   rangeEnd,
 }) {
   const [transactions, setTransactions] = useState(initialTransactions || [])
-  const supabase = createClient()
 
   useEffect(() => {
     const startMs = rangeStart ? Date.parse(rangeStart) : null
     const endMs = rangeEnd ? Date.parse(rangeEnd) : null
+    let cancelled = false
+    let removeChannel = null
 
-    const channel = supabase
-      .channel(`realtime:transactions:${storeId}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'transactions', filter: `store_id=eq.${storeId}` },
-        async (payload) => {
-          const newTx = payload.new
-          if (!newTx) return
+    async function subscribe() {
+      // Impor dinamis: supabase-js + Realtime (~238 KB) baru diunduh setelah
+      // halaman tampil, bukan ikut menahan first load dashboard.
+      const { createClient } = await import('@/utils/supabase/client')
+      if (cancelled) return
 
-          // Filter metode & rentang waktu diterapkan lagi di sini karena
-          // Realtime hanya bisa memfilter store_id.
-          if (filter !== 'ALL' && newTx.payment_method !== filter) return
+      const supabase = createClient()
+      const channel = supabase
+        .channel(`realtime:transactions:${storeId}`)
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'transactions', filter: `store_id=eq.${storeId}` },
+          async (payload) => {
+            const newTx = payload.new
+            if (!newTx || cancelled) return
 
-          const txMs = toMs(newTx.created_at)
-          if (Number.isFinite(txMs)) {
-            if (startMs !== null && txMs < startMs) return
-            if (endMs !== null && txMs >= endMs) return
+            // Filter metode & rentang waktu diterapkan lagi di sini karena
+            // Realtime hanya bisa memfilter store_id.
+            if (filter !== 'ALL' && newTx.payment_method !== filter) return
+
+            const txMs = toMs(newTx.created_at)
+            if (Number.isFinite(txMs)) {
+              if (startMs !== null && txMs < startMs) return
+              if (endMs !== null && txMs >= endMs) return
+            }
+
+            let cashier = null
+            if (newTx.cashier_id) {
+              const { data } = await supabase
+                .from('cashiers')
+                .select('name')
+                .eq('id', newTx.cashier_id)
+                .maybeSingle()
+              cashier = data ?? null
+            }
+
+            if (cancelled) return
+
+            // Baris yang sama bisa datang dua kali (mis. setelah reconnect).
+            setTransactions((prev) =>
+              prev.some((tx) => tx.id === newTx.id) ? prev : [{ ...newTx, cashiers: cashier }, ...prev]
+            )
           }
+        )
+        .subscribe()
 
-          let cashier = null
-          if (newTx.cashier_id) {
-            const { data } = await supabase
-              .from('cashiers')
-              .select('name')
-              .eq('id', newTx.cashier_id)
-              .maybeSingle()
-            cashier = data ?? null
-          }
+      removeChannel = () => supabase.removeChannel(channel)
+    }
 
-          // Baris yang sama bisa datang dua kali (mis. setelah reconnect).
-          setTransactions((prev) =>
-            prev.some((tx) => tx.id === newTx.id) ? prev : [{ ...newTx, cashiers: cashier }, ...prev]
-          )
-        }
-      )
-      .subscribe()
+    // Gagal memuat chunk (mis. offline) bukan alasan mematahkan halaman:
+    // daftar transaksi dari server tetap tampil.
+    subscribe().catch(() => {})
 
     return () => {
-      supabase.removeChannel(channel)
+      cancelled = true
+      removeChannel?.()
     }
-  }, [storeId, filter, rangeStart, rangeEnd, supabase])
+  }, [storeId, filter, rangeStart, rangeEnd])
 
   const totalIncome = transactions.reduce((sum, tx) => sum + Number(tx.amount || 0), 0)
 

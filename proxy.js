@@ -51,15 +51,24 @@ export async function proxy(request) {
     }
   )
 
-  // getUser() menghubungi Auth server, jadi token yang kedaluwarsa
-  // ikut di-refresh di sini. getSession() tidak diverifikasi -> jangan dipakai.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // Verifikasi identitas sekaligus refresh token yang hampir kedaluwarsa.
+  // getClaims() memverifikasi JWT secara lokal bila proyek memakai signing key
+  // asimetris (jauh lebih cepat daripada round-trip getUser()), dan otomatis
+  // kembali meng hubungi Auth server untuk proyek dengan secret simetris.
+  // Fallback getUser() menjaga perilaku lama kalau claims tidak tersedia.
+  const { data: claimsData } = await supabase.auth.getClaims()
+  let userId = claimsData?.claims?.sub ?? null
+
+  if (!userId) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    userId = user?.id ?? null
+  }
 
   const { pathname, search } = request.nextUrl
 
-  if (!user && pathname.startsWith(PROTECTED_PREFIX)) {
+  if (!userId && pathname.startsWith(PROTECTED_PREFIX)) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     url.search = ''
@@ -67,7 +76,7 @@ export async function proxy(request) {
     return redirectPreservingCookies(url, response)
   }
 
-  if (user && AUTH_PAGES.includes(pathname)) {
+  if (userId && AUTH_PAGES.includes(pathname)) {
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'
     url.search = ''

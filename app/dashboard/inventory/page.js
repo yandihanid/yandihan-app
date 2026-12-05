@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { createClient } from '@/utils/supabase/server'
 import { verifySession, getMyStore } from '@/lib/dal'
 import Alert from '@/components/ui/Alert'
@@ -54,12 +55,12 @@ export default async function InventoryPage() {
           <p style={{ color: 'var(--text-muted)' }}>{store.name}</p>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <a href="/dashboard/inventory/recipes" className="btn btn-primary">
+          <Link href="/dashboard/inventory/recipes" className="btn btn-primary">
             Atur Resep / BOM
-          </a>
-          <a href="/dashboard/inventory/opname" className="btn btn-secondary">
+          </Link>
+          <Link href="/dashboard/inventory/opname" className="btn btn-secondary">
             Stok Opname
-          </a>
+          </Link>
         </div>
       </div>
 

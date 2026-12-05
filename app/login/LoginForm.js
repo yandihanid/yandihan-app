@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { LogIn } from 'lucide-react'
-import { createClient } from '@/utils/supabase/client'
 import { authErrorMessage } from '@/lib/authErrors'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
@@ -37,9 +36,12 @@ export default function LoginForm({ next, notice }) {
     setLoading(true)
     setError(null)
 
-    const supabase = createClient()
-
     try {
+      // Supabase dimuat saat dibutuhkan saja. Kalau diimpor di atas, ~238 KB
+      // JavaScript ikut masuk ke first load halaman login yang isinya cuma
+      // dua input.
+      const { createClient } = await import('@/utils/supabase/client')
+      const supabase = createClient()
       const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
 
       if (signInError) {

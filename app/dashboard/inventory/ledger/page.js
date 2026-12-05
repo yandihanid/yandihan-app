@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { createClient } from '@/utils/supabase/server'
 import { verifySession, getMyStore } from '@/lib/dal'
 import Alert from '@/components/ui/Alert'
@@ -35,23 +36,28 @@ export default async function LedgerPage() {
 
   const supabase = await createClient()
 
-  // Ambil semua ledger toko dengan nama bahan baku.
-  const { data: ledgers, error: ledgersError } = await supabase
-    .from('stock_ledgers')
-    .select(`
-      id, ingredient_id, ref_type, ref_id, type, qty_change, qty_before,
-      qty_after, reason_code, notes, created_at,
-      ingredients ( name, unit )
-    `)
-    .eq('store_id', store.id)
-    .order('created_at', { ascending: false })
-
-  // Ambil semua bahan baku untuk filter.
-  const { data: ingredients, error: ingredientsError } = await supabase
-    .from('ingredients')
-    .select('id, name')
-    .eq('store_id', store.id)
-    .order('name', { ascending: true })
+  // Ledger dan daftar bahan baku independen, jadi jalankan bersamaan.
+  const [
+    { data: ledgers, error: ledgersError },
+    { data: ingredients, error: ingredientsError },
+  ] = await Promise.all([
+    // Semua ledger toko dengan nama bahan baku.
+    supabase
+      .from('stock_ledgers')
+      .select(`
+        id, ingredient_id, ref_type, ref_id, type, qty_change, qty_before,
+        qty_after, reason_code, notes, created_at,
+        ingredients ( name, unit )
+      `)
+      .eq('store_id', store.id)
+      .order('created_at', { ascending: false }),
+    // Semua bahan baku untuk filter.
+    supabase
+      .from('ingredients')
+      .select('id, name')
+      .eq('store_id', store.id)
+      .order('name', { ascending: true }),
+  ])
 
   let ledgerRows = ledgers || []
   let ingredientRows = ingredients || []
@@ -73,9 +79,9 @@ export default async function LedgerPage() {
             (pembelian), WASTE (sisa buang), OPNAME_ADJUSTMENT (koreksi opname).
           </p>
         </div>
-        <a href="/dashboard/inventory" className="btn btn-secondary">
+        <Link href="/dashboard/inventory" className="btn btn-secondary">
           Kembali ke Bahan Baku
-        </a>
+        </Link>
       </div>
 
       {needsMigration && (

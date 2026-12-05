@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { MailCheck, UserPlus } from 'lucide-react'
-import { createClient } from '@/utils/supabase/client'
 import { authErrorMessage } from '@/lib/authErrors'
 import { SITE_URL } from '@/lib/site'
 import Alert from '@/components/ui/Alert'
@@ -49,9 +48,12 @@ export default function SignUpForm() {
     }
 
     setLoading(true)
-    const supabase = createClient()
 
     try {
+      // Muat Supabase hanya ketika tombol daftar ditekan, bukan saat halaman
+      // pertama kali dibuka.
+      const { createClient } = await import('@/utils/supabase/client')
+      const supabase = createClient()
       const { data, error: signUpError } = await supabase.auth.signUp({
         email,
         password,

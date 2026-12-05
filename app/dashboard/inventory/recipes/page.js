@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { createClient } from '@/utils/supabase/server'
 import { verifySession, getMyStore } from '@/lib/dal'
 import Alert from '@/components/ui/Alert'
@@ -28,26 +29,32 @@ export default async function RecipesPage() {
 
   const supabase = await createClient()
 
-  // Ambil semua produk toko (yang bukan sub-produk).
-  const { data: products, error: productsError } = await supabase
-    .from('products')
-    .select('id, name, stock_mode, price, stock, is_sub_product, created_at')
-    .eq('store_id', store.id)
-    .eq('is_sub_product', false)
-    .order('name', { ascending: true })
-
-  // Ambil semua resep toko.
-  const { data: recipes, error: recipesError } = await supabase
-    .from('product_recipes')
-    .select('id, product_id, ingredient_id, qty_per_portion, unit')
-    .eq('store_id', store.id)
-
-  // Ambil semua bahan baku toko (untuk pilihan di form resep).
-  const { data: ingredients, error: ingredientsError } = await supabase
-    .from('ingredients')
-    .select('id, name, unit')
-    .eq('store_id', store.id)
-    .order('name', { ascending: true })
+  // Ketiga query independen, jadi jalankan bersamaan. Sebelumnya berurutan:
+  // tiga round-trip Supabase yang membuat halaman terasa lambat.
+  const [
+    { data: products, error: productsError },
+    { data: recipes, error: recipesError },
+    { data: ingredients, error: ingredientsError },
+  ] = await Promise.all([
+    // Produk toko (yang bukan sub-produk).
+    supabase
+      .from('products')
+      .select('id, name, stock_mode, price, stock, is_sub_product, created_at')
+      .eq('store_id', store.id)
+      .eq('is_sub_product', false)
+      .order('name', { ascending: true }),
+    // Semua resep toko.
+    supabase
+      .from('product_recipes')
+      .select('id, product_id, ingredient_id, qty_per_portion, unit')
+      .eq('store_id', store.id),
+    // Semua bahan baku toko (untuk pilihan di form resep).
+    supabase
+      .from('ingredients')
+      .select('id, name, unit')
+      .eq('store_id', store.id)
+      .order('name', { ascending: true }),
+  ])
 
   let productRows = products || []
   let recipeRows = recipes || []
@@ -83,9 +90,9 @@ export default async function RecipesPage() {
             dan otomatis terpotong saat terjual.
           </p>
         </div>
-        <a href="/dashboard/inventory" className="btn btn-secondary">
+        <Link href="/dashboard/inventory" className="btn btn-secondary">
           Kembali ke Bahan Baku
-        </a>
+        </Link>
       </div>
 
       {needsMigration && (

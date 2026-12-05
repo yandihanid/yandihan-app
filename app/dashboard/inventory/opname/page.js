@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { verifySession, getMyStore } from '@/lib/dal'
 import Alert from '@/components/ui/Alert'
 import EmptyState from '@/components/ui/EmptyState'
@@ -48,9 +49,9 @@ export default async function OpnamePage() {
             (atau Dibatalkan sebelum disetujui).
           </p>
         </div>
-        <a href="/dashboard/inventory" className="btn btn-secondary">
+        <Link href="/dashboard/inventory" className="btn btn-secondary">
           Kembali ke Bahan Baku
-        </a>
+        </Link>
       </div>
 
       <section className="card">
