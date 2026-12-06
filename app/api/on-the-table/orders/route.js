@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/utils/supabase/service'
 import { createXenditInvoice } from '@/lib/xendit'
 import { normalizeItems } from '@/lib/transactionValidation'
+import { checkRateLimit, clientIp, tooManyRequests } from '@/lib/rateLimit'
 import { resolveBaseUrl } from '@/lib/site'
 import {
   TABLE_SERVICE_FEE_IDR,
@@ -18,6 +19,15 @@ const NO_STORE = { 'cache-control': 'private, no-store' }
  * submit_transaction() saat pembayaran diterima (satu-satunya penulis stok).
  */
 export async function POST(req) {
+  // Endpoint ini publik (pelanggan memindai QR), dan setiap permintaan yang
+  // lolos membuat baris table_orders sekaligus invoice Xendit. Batasi per IP
+  // sebelum pekerjaan lain supaya tidak bisa dipakai mengirim spam pesanan.
+  const perIp = await checkRateLimit(`table-order:ip:${clientIp(req)}`, {
+    limit: 10,
+    windowSeconds: 60,
+  })
+  if (!perIp.allowed) return tooManyRequests(perIp.retryAfter)
+
   let body
   try {
     body = await req.json()
@@ -55,6 +65,14 @@ export async function POST(req) {
       { status: 403, headers: NO_STORE }
     )
   }
+
+  // Batas per toko melengkapi batas per IP: banyak IP berbeda tetap tidak bisa
+  // membanjiri satu toko dengan invoice.
+  const perStore = await checkRateLimit(`table-order:store:${store.id}`, {
+    limit: 60,
+    windowSeconds: 60,
+  })
+  if (!perStore.allowed) return tooManyRequests(perStore.retryAfter)
 
   // Kumpulkan seluruh product_id (utama + tambahan) untuk satu kali query.
   const productIds = new Set()

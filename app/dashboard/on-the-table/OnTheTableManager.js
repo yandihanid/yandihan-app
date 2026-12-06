@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Button from '@/components/ui/Button'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import Modal from '@/components/ui/Modal'
+import { escapeHtml } from '@/lib/html'
 
 function getBaseUrl() {
   if (typeof window !== 'undefined') return window.location.origin
@@ -168,7 +169,14 @@ export default function OnTheTableManager({ storeId, storeName }) {
   const printTable = (table) => {
     const w = window.open('', '_blank')
     if (!w) return
-    w.document.write(`<!doctype html><html><head><title>Meja ${table.table_number} - ${storeName}</title>
+    // Label, catatan, dan nama toko berasal dari input pengguna. Jendela cetak
+    // memakai origin yang sama dengan dashboard, jadi semuanya harus di-escape
+    // sebelum ditulis sebagai HTML string.
+    const safeStore = escapeHtml(storeName)
+    const safeNumber = escapeHtml(table.table_number)
+    const safeLabel = escapeHtml(table.label)
+    const safeNote = escapeHtml(table.note)
+    w.document.write(`<!doctype html><html><head><title>Meja ${safeNumber} - ${safeStore}</title>
       <style>
         @page { size: A5; margin: 12mm; }
         body { font-family: system-ui, sans-serif; margin: 0; display: flex; align-items: center; justify-content: center; min-height: 90vh; }
@@ -181,12 +189,12 @@ export default function OnTheTableManager({ storeId, storeName }) {
         .hint { font-size: 12px; font-weight: 600; margin-top: 12px; }
       </style></head><body>
       <div class="card">
-        <div class="store">${storeName}</div>
-        <h1 class="title">Meja ${table.table_number}</h1>
-        ${table.label ? `<div class="label">${table.label}</div>` : ''}
-        <img src="${qrUrl(storeId, table.table_number, 300)}" alt="QR Meja ${table.table_number}" />
+        <div class="store">${safeStore}</div>
+        <h1 class="title">Meja ${safeNumber}</h1>
+        ${safeLabel ? `<div class="label">${safeLabel}</div>` : ''}
+        <img src="${qrUrl(storeId, table.table_number, 300)}" alt="QR Meja ${safeNumber}" />
         <div class="hint">Scan untuk pesan & bayar</div>
-        ${table.note ? `<div class="note">${table.note}</div>` : ''}
+        ${safeNote ? `<div class="note">${safeNote}</div>` : ''}
       </div>
       <script>window.onload = () => window.print()</script>
       </body></html>`)
@@ -196,7 +204,8 @@ export default function OnTheTableManager({ storeId, storeName }) {
   const printAll = () => {
     const w = window.open('', '_blank')
     if (!w) return
-    w.document.write(`<!doctype html><html><head><title>Cetak QR Meja - ${storeName}</title>
+    const safeStore = escapeHtml(storeName)
+    w.document.write(`<!doctype html><html><head><title>Cetak QR Meja - ${safeStore}</title>
       <style>
         @page { size: A4; margin: 10mm; }
         body { font-family: system-ui, sans-serif; margin: 0; }
@@ -211,19 +220,24 @@ export default function OnTheTableManager({ storeId, storeName }) {
         .note { font-size: 11px; color: #64748b; margin-top: 8px; line-height: 1.4; }
         .hint { font-size: 11px; font-weight: 700; margin-top: 6px; }
       </style></head><body>
-      <h1>QR Meja - ${storeName}</h1>
+      <h1>QR Meja - ${safeStore}</h1>
       <p class="sub">${tables.length} meja. Gunting dan tempel di masing-masing meja.</p>
       <div class="grid">
-        ${tables.map((t) => `
+        ${tables.map((t) => {
+          const safeNumber = escapeHtml(t.table_number)
+          const safeLabel = escapeHtml(t.label)
+          const safeNote = escapeHtml(t.note)
+          return `
           <div class="card">
-            <div class="store">${storeName}</div>
-            <div class="title">Meja ${t.table_number}</div>
-            ${t.label ? `<div class="label">${t.label}</div>` : ''}
-            <img src="${qrUrl(storeId, t.table_number, 220)}" alt="QR Meja ${t.table_number}" />
+            <div class="store">${safeStore}</div>
+            <div class="title">Meja ${safeNumber}</div>
+            ${safeLabel ? `<div class="label">${safeLabel}</div>` : ''}
+            <img src="${qrUrl(storeId, t.table_number, 220)}" alt="QR Meja ${safeNumber}" />
             <div class="hint">Scan untuk pesan & bayar</div>
-            ${t.note ? `<div class="note">${t.note}</div>` : ''}
+            ${safeNote ? `<div class="note">${safeNote}</div>` : ''}
           </div>
-        `).join('')}
+        `
+        }).join('')}
       </div>
       <script>window.onload = () => window.print()</script>
       </body></html>`)
@@ -278,11 +292,11 @@ export default function OnTheTableManager({ storeId, storeName }) {
           </label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.85rem' }}>
             Label (opsional)
-            <input placeholder="contoh: VIP / Teras" value={label} onChange={(e) => setLabel(e.target.value)} />
+            <input maxLength={80} placeholder="contoh: VIP / Teras" value={label} onChange={(e) => setLabel(e.target.value)} />
           </label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.85rem' }}>
             Catatan (opsional)
-            <input placeholder="contoh: dekat jendela" value={note} onChange={(e) => setNote(e.target.value)} />
+            <input maxLength={120} placeholder="contoh: dekat jendela" value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
           <button type="submit" className="btn btn-primary" disabled={loading}>
             {loading ? 'Menyimpan...' : 'Tambah Meja'}

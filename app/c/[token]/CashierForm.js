@@ -468,7 +468,7 @@ export default function CashierForm({
       }
 
       resetForm()
-      window.location.href = `/r/${outcome.data.transactionId}`
+      router.push(`/r/${outcome.data.transactionId}`)
     } finally {
       setLoading(false)
     }

@@ -125,7 +125,7 @@ export default function TableOrderClient({
 
       // Ke halaman bayar sendiri, bukan langsung ke Xendit: di sana nama dan
       // logo usaha tampil sesuai yang diisi pemilik di Dashboard -> Pengaturan.
-      window.location.assign(`/pay/${data.orderId}`)
+      router.push(`/pay/${data.orderId}`)
     } catch {
       setError('Koneksi terputus. Periksa internet lalu coba lagi.')
     } finally {

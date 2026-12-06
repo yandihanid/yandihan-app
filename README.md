@@ -79,18 +79,25 @@ Jalankan migrasi secara manual melalui **Supabase SQL Editor** dalam urutan beri
 8. `supabase/migrations/0008_reconcile_transaction_rpc.sql`
 9. `supabase/migrations/0009_queue_done_and_optional_subproducts.sql`
 10. `supabase/migrations/0010_product_image_url.sql`
-11. `supabase/migrations/0012_cashier_accounts_single_link.sql`
-12. `supabase/migrations/0013_transaction_rpc_cashier_id.sql`
-13. `supabase/migrations/0014_xendit_invoice_id.sql`
-14. `supabase/migrations/0015_promos.sql`
-15. `supabase/migrations/0016_on_the_table_and_kds.sql`
-16. `supabase/migrations/0017_store_tables.sql`
-17. `supabase/migrations/0018_on_table_orders.sql`
-18. `supabase/migrations/0020_store_logo_and_gmaps_review.sql`
-19. `supabase/migrations/0022_store_payouts.sql`
-20. `supabase/migrations/0023_product_categories_theme_printer.sql`
+11. `supabase/migrations/0011_subscription_orders_delete_policy.sql`
+12. `supabase/migrations/0012_cashier_accounts_single_link.sql`
+13. `supabase/migrations/0013_transaction_rpc_cashier_id.sql`
+14. `supabase/migrations/0014_xendit_invoice_id.sql`
+15. `supabase/migrations/0015_promos.sql`
+16. `supabase/migrations/0016_on_the_table_and_kds.sql`
+17. `supabase/migrations/0017_store_tables.sql`
+18. `supabase/migrations/0018_on_table_orders.sql`
+19. `supabase/migrations/0019_xendit_sub_accounts.sql`
+20. `supabase/migrations/0020_store_logo_and_gmaps_review.sql`
+21. `supabase/migrations/0021_drop_xendit_sub_accounts.sql`
+22. `supabase/migrations/0022_store_payouts.sql`
+23. `supabase/migrations/0023_product_categories_theme_printer.sql`
+24. `supabase/migrations/0024_audit_logs.sql`
+25. `supabase/migrations/0025_inventory_fnb.sql`
+26. `supabase/migrations/0026_inventory_fnb_rpc.sql`
+27. `supabase/migrations/0027_inventory_fnb_fix.sql`
 
-`add_loyalty_customers.sql` adalah migrasi lama; perubahan loyalitasnya sudah dicakup secara idempoten oleh baseline dan kebijakan/RPC saat ini. Untuk project baru, jalankan `0001`–`0008` berurutan. Database yang sudah berhasil menjalankan `0007` cukup melanjutkan dengan `0008`; jangan menjalankan ulang atau mengedit migrasi historis.
+`add_loyalty_customers.sql` adalah migrasi lama; perubahan loyalitasnya sudah dicakup secara idempoten oleh baseline dan kebijakan/RPC saat ini. Untuk project baru, jalankan seluruh migrasi bernomor dari `0001` sampai `0027` berurutan. Database yang sudah berjalan sebagian cukup melanjutkan dari nomor terakhir yang berhasil; jangan menjalankan ulang atau mengedit migrasi historis.
 
 Migrasi `0006` menambah RPC laporan. Seluruh fungsi memakai rentang setengah-terbuka `[from, to)`, grup tanggal WIB, pemeriksaan pemilik toko melalui `auth.uid()`, dan execute grant hanya untuk `authenticated`.
 
@@ -101,6 +108,8 @@ Saat Mode antrean F&B aktif, transaksi mendapat nomor urut per toko yang reset s
 Migrasi `0020_store_logo_and_gmaps_review.sql` menambah tiga kolom pada tabel `stores`: `logo_url`, `gmaps_review_url`, dan `gmaps_review_note`. Jalankan migrasi ini lewat SQL Editor. Sampai migrasi dijalankan, struk, halaman pesan meja, dan layar kasir tetap jalan normal (query-nya punya jalur cadangan) tetapi logo dan pop up rating belum muncul.
 
 Migrasi `0023_product_categories_theme_printer.sql` menambah kolom `products.category`, `stores.theme_color`, `stores.receipt_printer`, dan `transactions.receipt_print_count`, plus fungsi `bump_receipt_print_count()`. Jalankan lewat SQL Editor. Tanpa migrasi ini, halaman yang dipakai kasir dan pelanggan tetap jalan (query-nya punya jalur cadangan), tetapi kategori menu, warna toko, dan cetak struk dari menu Antrean belum aktif.
+
+Migrasi `0024_audit_logs.sql` menambah tabel audit. Migrasi `0025`–`0027` menambah bahan baku, resep, kartu stok, dan stok opname. Halaman **Bahan Baku** menampilkan peringatan sampai ketiga migrasi itu dijalankan; tanpa tabelnya, fitur inventori tidak bisa dipakai, tetapi transaksi kasir yang sudah berjalan tidak terpengaruh.
 
 - **Logo usaha** diisi di Dashboard → Pengaturan → Logo Usaha (unggah file atau tempel URL). Logo yang sama muncul di struk digital, di kepala layar kasir, dan di halaman pesan meja. File diunggah dikompres di browser dan disimpan sebagai data URL, jadi tidak butuh bucket Storage baru.
 - **Rating Google Maps** diisi di Dashboard → Pengaturan → Rating Google Maps: link rating (harus tautan Google Maps) dan catatan opsional untuk pelanggan, misalnya hadiah setelah memberi rating. Kalau linknya kosong, pop up rating tidak pernah muncul. Kalau linknya terisi, pelanggan yang pesan lewat On the Table dan sudah membayar melihat pop up rating di halaman ringkasan, dan tautannya tetap bisa dibuka dari kartu ringkasan bila pop up ditutup.

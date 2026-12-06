@@ -53,7 +53,7 @@ export default function PrintButton({ storeId, receipt }) {
       {cashierToken && (
         <button
           type="button"
-          onClick={() => window.location.href = `/c/${cashierToken}`}
+          onClick={() => router.push(`/c/${cashierToken}`)}
           style={{
             padding: '0.75rem 2rem',
             borderRadius: '99px',
