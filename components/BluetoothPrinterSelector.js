@@ -214,7 +214,7 @@ export default function BluetoothPrinterSelector({
     } finally {
       setPrinting(false)
     }
-  }, [serialPortId, receipt, show, toastError, onPrinted])
+  }, [serialPortId, receipt, show, toastError, onPrinted, selectSerialPort])
 
   const disconnectSerial = useCallback(() => {
     setSerialPortId(null)

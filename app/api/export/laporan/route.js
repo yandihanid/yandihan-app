@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { requireStoreOwnership } from '@/lib/dal'
 import { csvRowsToText } from '@/lib/csv'
+import { checkRateLimit, tooManyRequests } from '@/lib/rateLimit'
 import { isWibDateString, wibDateString, wibDayRange, wibLabel } from '@/lib/time'
 
 export const dynamic = 'force-dynamic'
@@ -22,8 +23,11 @@ function parseRange(params) {
 
 export async function GET(req) {
   const url = new URL(req.url)
-  const { store, error: ownErr } = await requireStoreOwnership(url.searchParams.get('storeId'))
+  const { store, user, error: ownErr } = await requireStoreOwnership(url.searchParams.get('storeId'))
   if (ownErr) return NextResponse.json({ error: ownErr }, { status: 403, headers: NO_STORE })
+
+  const rate = await checkRateLimit(`export:laporan:${user.id}`, { limit: 10, windowSeconds: 60 })
+  if (!rate.allowed) return tooManyRequests(rate.retryAfter)
 
   const { from, to } = parseRange(url.searchParams)
   const filterRaw = url.searchParams.get('filter')

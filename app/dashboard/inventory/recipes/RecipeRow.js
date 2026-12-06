@@ -41,7 +41,7 @@ export default function RecipeRow({ product, recipes = [], ingredients = [], sto
       return
     }
     toast.success('Resep diperbarui.')
-    // eslint-disable-next-line no-restricted-globals
+
     location.reload()
   }
 
@@ -62,7 +62,7 @@ export default function RecipeRow({ product, recipes = [], ingredients = [], sto
       return
     }
     toast.success('Resep dihapus.')
-    // eslint-disable-next-line no-restricted-globals
+
     location.reload()
   }
 

@@ -1,7 +1,18 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { requireStoreOwnership, requireUser } from '@/lib/dal'
-import { checkRateLimit, tooManyRequests, clientIp } from '@/lib/rateLimit'
+import { checkRateLimit, tooManyRequests } from '@/lib/rateLimit'
+import {
+  normalizePromoProductIds,
+  parsePromoActive,
+  parsePromoDate,
+  parsePromoDescription,
+  parsePromoName,
+  parsePromoUsageLimit,
+  parsePromoValue,
+  validatePromoType,
+  validatePromoWindow,
+} from '@/lib/promo'
 
 const NO_STORE = { 'cache-control': 'private, no-store' }
 
@@ -32,7 +43,6 @@ export async function PATCH(req, { params }) {
   const { user, error: authErr } = await requireUser()
   if (authErr) return NextResponse.json({ error: authErr }, { status: 401, headers: NO_STORE })
 
-  const ip = clientIp(req)
   const rate = await checkRateLimit(`promo:update:${user.id}`, { limit: 30, windowSeconds: 300 })
   if (!rate.allowed) return tooManyRequests(rate.retryAfter)
 
@@ -49,7 +59,7 @@ export async function PATCH(req, { params }) {
   const supabase = await createClient()
   const { data: existingPromo } = await supabase
     .from('promos')
-    .select('store_id')
+    .select('*')
     .eq('id', id)
     .maybeSingle()
 
@@ -58,49 +68,80 @@ export async function PATCH(req, { params }) {
   const { store, error: ownErr } = await requireStoreOwnership(existingPromo.store_id)
   if (ownErr) return NextResponse.json({ error: ownErr }, { status: 403, headers: NO_STORE })
 
-  const { name, description, type, value, product_ids, usage_limit_per_phone, starts_at, ends_at, is_active } = body
+  const { name, description, type, value, product_ids, usage_limit_per_phone, starts_at, ends_at, is_active } = body || {}
 
   const updates = {}
+
   if (name !== undefined) {
-    if (!name.trim()) return NextResponse.json({ error: 'Nama promo tidak boleh kosong' }, { status: 400, headers: NO_STORE })
-    updates.name = name.trim()
+    const nameCheck = parsePromoName(name)
+    if (nameCheck.error) return NextResponse.json({ error: nameCheck.error }, { status: 400, headers: NO_STORE })
+    updates.name = nameCheck.value
   }
-  if (description !== undefined) updates.description = description?.trim() || null
+
+  const descriptionCheck = parsePromoDescription(description)
+  if (descriptionCheck.error) return NextResponse.json({ error: descriptionCheck.error }, { status: 400, headers: NO_STORE })
+  if (descriptionCheck.provided) updates.description = descriptionCheck.value
+
+  // Tipe dan nilai divalidasi sebagai SATU pasangan. Dulu `type` yang dikirim
+  // tanpa `value` tidak divalidasi terhadap nilai lama, sehingga promo
+  // fixed_price bernilai 50000 bisa berubah menjadi percent_discount 50000%.
   if (type !== undefined) {
-    if (!['fixed_price', 'percent_discount'].includes(type)) {
-      return NextResponse.json({ error: 'Tipe promo tidak valid' }, { status: 400, headers: NO_STORE })
-    }
+    const typeError = validatePromoType(type)
+    if (typeError) return NextResponse.json({ error: typeError }, { status: 400, headers: NO_STORE })
     updates.type = type
   }
+  const nextType = type !== undefined ? type : existingPromo.type
+
   if (value !== undefined) {
-    if (value == null || Number(value) < 0) return NextResponse.json({ error: 'Nilai promo tidak valid' }, { status: 400, headers: NO_STORE })
-    if (type === 'percent_discount' && Number(value) > 100) {
-      return NextResponse.json({ error: 'Diskon persentase maksimal 100%' }, { status: 400, headers: NO_STORE })
+    const valueCheck = parsePromoValue(nextType, value)
+    if (valueCheck.error) return NextResponse.json({ error: valueCheck.error }, { status: 400, headers: NO_STORE })
+    updates.value = valueCheck.value
+  } else if (type !== undefined) {
+    const existingValueCheck = parsePromoValue(nextType, existingPromo.value)
+    if (existingValueCheck.error) {
+      return NextResponse.json(
+        { error: 'Nilai promo lama tidak cocok dengan tipe baru. Isi nilai promo baru juga.' },
+        { status: 400, headers: NO_STORE }
+      )
     }
-    updates.value = Number(value)
   }
+
   if (product_ids !== undefined) {
-    if (!Array.isArray(product_ids) || product_ids.length === 0) {
-      return NextResponse.json({ error: 'Minimal 1 produk harus dipilih untuk promo' }, { status: 400, headers: NO_STORE })
-    }
-    // Validasi produk milik toko
+    const productsCheck = normalizePromoProductIds(product_ids)
+    if (productsCheck.error) return NextResponse.json({ error: productsCheck.error }, { status: 400, headers: NO_STORE })
+
     const { data: products, error: prodErr } = await supabase
       .from('products')
       .select('id')
       .eq('store_id', store.id)
-      .in('id', product_ids)
+      .in('id', productsCheck.ids)
 
-    if (prodErr || !products || products.length !== product_ids.length) {
+    if (prodErr || !products || products.length !== productsCheck.ids.length) {
       return NextResponse.json({ error: 'Beberapa produk tidak valid atau bukan milik toko ini' }, { status: 400, headers: NO_STORE })
     }
-    updates.product_ids = product_ids
+    updates.product_ids = productsCheck.ids
   }
-  if (usage_limit_per_phone !== undefined) {
-    updates.usage_limit_per_phone = usage_limit_per_phone ? Number(usage_limit_per_phone) : null
-  }
-  if (starts_at !== undefined) updates.starts_at = starts_at || null
-  if (ends_at !== undefined) updates.ends_at = ends_at || null
-  if (is_active !== undefined) updates.is_active = Boolean(is_active)
+
+  const usageCheck = parsePromoUsageLimit(usage_limit_per_phone)
+  if (usageCheck.error) return NextResponse.json({ error: usageCheck.error }, { status: 400, headers: NO_STORE })
+  if (usageCheck.provided) updates.usage_limit_per_phone = usageCheck.value
+
+  const startsCheck = parsePromoDate(starts_at, 'Tanggal mulai')
+  if (startsCheck.error) return NextResponse.json({ error: startsCheck.error }, { status: 400, headers: NO_STORE })
+  const endsCheck = parsePromoDate(ends_at, 'Tanggal berakhir')
+  if (endsCheck.error) return NextResponse.json({ error: endsCheck.error }, { status: 400, headers: NO_STORE })
+
+  const nextStarts = startsCheck.provided ? startsCheck.iso : existingPromo.starts_at
+  const nextEnds = endsCheck.provided ? endsCheck.iso : existingPromo.ends_at
+  const windowError = validatePromoWindow(nextStarts, nextEnds)
+  if (windowError) return NextResponse.json({ error: windowError }, { status: 400, headers: NO_STORE })
+
+  if (startsCheck.provided) updates.starts_at = startsCheck.iso
+  if (endsCheck.provided) updates.ends_at = endsCheck.iso
+
+  const activeCheck = parsePromoActive(is_active)
+  if (activeCheck.error) return NextResponse.json({ error: activeCheck.error }, { status: 400, headers: NO_STORE })
+  if (activeCheck.provided) updates.is_active = activeCheck.value
 
   updates.updated_at = new Date().toISOString()
 
@@ -125,6 +166,9 @@ export async function PATCH(req, { params }) {
 export async function DELETE(req, { params }) {
   const { user, error: authErr } = await requireUser()
   if (authErr) return NextResponse.json({ error: authErr }, { status: 401, headers: NO_STORE })
+
+  const rate = await checkRateLimit(`promo:delete:${user.id}`, { limit: 20, windowSeconds: 300 })
+  if (!rate.allowed) return tooManyRequests(rate.retryAfter)
 
   const { id } = await params
   if (!id) return NextResponse.json({ error: 'ID promo tidak valid' }, { status: 400, headers: NO_STORE })

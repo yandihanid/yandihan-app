@@ -3,9 +3,11 @@
 import { useState, useEffect } from 'react'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import Money from '@/components/ui/Money'
 import { useToast } from '@/components/ui/Toast'
-import { csvRowsToText } from '@/lib/csv'
+import { promoStatus } from '@/lib/promo'
+import { wibDateTimeInputToIso, wibDateTimeInputValue, wibLabel } from '@/lib/time'
 
 /**
  * Isi halaman /dashboard/pelanggan.
@@ -19,6 +21,31 @@ import { csvRowsToText } from '@/lib/csv'
 
 const CUSTOMERS_PER_PAGE = 20
 
+const PROMO_STATUS_STYLES = {
+  active: { backgroundColor: '#dcfce7', color: '#15803d' },
+  scheduled: { backgroundColor: '#fef3c7', color: '#b45309' },
+  expired: { backgroundColor: '#e5e7eb', color: '#4b5563' },
+  inactive: { backgroundColor: '#fee2e2', color: '#b91c1c' },
+}
+
+function formatPromoDate(value) {
+  if (!value) return null
+  return wibLabel(value, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function promoPeriodLabel(promo) {
+  const starts = formatPromoDate(promo.starts_at)
+  const ends = formatPromoDate(promo.ends_at)
+  if (!starts && !ends) return 'Tanpa batas waktu'
+  return `${starts || 'Sejak dibuat'} – ${ends || 'Tanpa batas'}`
+}
+
 function whatsappHref(phone) {
   const digits = String(phone || '').replace(/\D/g, '')
   if (!digits) return null
@@ -31,8 +58,10 @@ export default function PelangganClient({ store: initialStore }) {
   const toast = useToast()
   const [store, setStore] = useState(initialStore)
   const [customers, setCustomers] = useState([])
-  const [customersLoading, setCustomersLoading] = useState(false)
+  const [customersTotal, setCustomersTotal] = useState(0)
+  const [customersLoading, setCustomersLoading] = useState(initialStore.plan === 'pro')
   const [customerSearch, setCustomerSearch] = useState('')
+  const [customerQuery, setCustomerQuery] = useState('')
   const [customerPage, setCustomerPage] = useState(1)
   const [pelangganEnabled, setPelangganEnabled] = useState(!!initialStore.pelanggan_enabled)
   const [visitThreshold, setVisitThreshold] = useState(initialStore.visit_threshold ?? 5)
@@ -53,8 +82,22 @@ export default function PelangganClient({ store: initialStore }) {
   const [promoValue, setPromoValue] = useState('')
   const [promoProductIds, setPromoProductIds] = useState([])
   const [promoUsageLimit, setPromoUsageLimit] = useState('')
+  const [promoStartsAt, setPromoStartsAt] = useState('')
+  const [promoEndsAt, setPromoEndsAt] = useState('')
+  const [promoIsActive, setPromoIsActive] = useState(true)
+  const [promoToDelete, setPromoToDelete] = useState(null)
+  const [deletingPromo, setDeletingPromo] = useState(false)
+  const [togglingPromoId, setTogglingPromoId] = useState(null)
   const [products, setProducts] = useState([])
   const [productsLoading, setProductsLoading] = useState(false)
+
+  // Pencarian dikirim ke server, bukan difilter di browser. Daftar pelanggan
+  // bisa tumbuh tanpa batas, dan mengunduh semuanya hanya untuk menampilkan
+  // 20 baris membuat halaman ini makin berat setiap bulan.
+  useEffect(() => {
+    const timer = setTimeout(() => setCustomerQuery(customerSearch.trim()), 300)
+    return () => clearTimeout(timer)
+  }, [customerSearch])
 
   useEffect(() => {
     if (store.plan !== 'pro') return
@@ -63,10 +106,28 @@ export default function PelangganClient({ store: initialStore }) {
     async function loadCustomers() {
       setCustomersLoading(true)
       try {
-        const res = await fetch(`/api/pelanggan?storeId=${store.id}`)
+        const params = new URLSearchParams({
+          storeId: store.id,
+          page: String(customerPage),
+          pageSize: String(CUSTOMERS_PER_PAGE),
+        })
+        if (customerQuery) params.set('search', customerQuery)
+
+        const res = await fetch(`/api/pelanggan?${params.toString()}`)
         if (!res.ok) throw new Error('Gagal memuat daftar pelanggan')
-        const list = await res.json()
-        if (!cancelled) setCustomers(list)
+        const data = await res.json()
+        if (cancelled) return
+
+        const list = data.customers || []
+        const total = Number(data.total || 0)
+        setCustomers(list)
+        setCustomersTotal(total)
+
+        // Baris yang sedang dilihat bisa hilang setelah pencarian berubah.
+        // Tarik halaman terakhir yang masih ada, jangan biarkan tabel kosong
+        // padahal totalnya masih > 0.
+        const lastPage = Math.max(1, Math.ceil(total / CUSTOMERS_PER_PAGE))
+        if (customerPage > lastPage) setCustomerPage(lastPage)
       } catch (err) {
         if (!cancelled) setError(err.message)
       } finally {
@@ -79,7 +140,7 @@ export default function PelangganClient({ store: initialStore }) {
     return () => {
       cancelled = true
     }
-  }, [store.id, store.plan])
+  }, [store.id, store.plan, customerPage, customerQuery])
 
   // Load promos
   useEffect(() => {
@@ -189,25 +250,59 @@ export default function PelangganClient({ store: initialStore }) {
     setPromoValue('')
     setPromoProductIds([])
     setPromoUsageLimit('')
+    setPromoStartsAt('')
+    setPromoEndsAt('')
+    setPromoIsActive(true)
     setEditingPromo(null)
     setShowPromoForm(false)
   }
 
   const handleSavePromo = async () => {
-    if (!promoName.trim()) {
+    const trimmedName = promoName.trim()
+    if (!trimmedName) {
       toast.error('Nama promo wajib diisi')
+      return
+    }
+    if (trimmedName.length > 120) {
+      toast.error('Nama promo terlalu panjang (maks 120 karakter)')
+      return
+    }
+    if (promoDescription.trim().length > 500) {
+      toast.error('Deskripsi promo terlalu panjang (maks 500 karakter)')
       return
     }
     if (promoProductIds.length === 0) {
       toast.error('Minimal 1 produk harus dipilih')
       return
     }
-    if (promoValue === '' || Number(promoValue) < 0) {
+    if (promoValue === '' || !Number.isFinite(Number(promoValue)) || Number(promoValue) < 0) {
       toast.error('Nilai promo tidak valid')
       return
     }
     if (promoType === 'percent_discount' && Number(promoValue) > 100) {
       toast.error('Diskon persentase maksimal 100%')
+      return
+    }
+    if (promoUsageLimit) {
+      const limit = Number(promoUsageLimit)
+      if (!Number.isInteger(limit) || limit < 1) {
+        toast.error('Batas penggunaan harus bilangan bulat minimal 1')
+        return
+      }
+    }
+
+    const startsIso = wibDateTimeInputToIso(promoStartsAt)
+    const endsIso = wibDateTimeInputToIso(promoEndsAt)
+    if (promoStartsAt && !startsIso) {
+      toast.error('Tanggal mulai tidak valid')
+      return
+    }
+    if (promoEndsAt && !endsIso) {
+      toast.error('Tanggal berakhir tidak valid')
+      return
+    }
+    if (startsIso && endsIso && new Date(endsIso) <= new Date(startsIso)) {
+      toast.error('Tanggal berakhir harus setelah tanggal mulai')
       return
     }
 
@@ -220,12 +315,15 @@ export default function PelangganClient({ store: initialStore }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           storeId: store.id,
-          name: promoName,
-          description: promoDescription,
+          name: trimmedName,
+          description: promoDescription.trim(),
           type: promoType,
           value: Number(promoValue),
           product_ids: promoProductIds,
           usage_limit_per_phone: promoUsageLimit ? Number(promoUsageLimit) : null,
+          starts_at: startsIso,
+          ends_at: endsIso,
+          is_active: promoIsActive,
         }),
       })
       if (!res.ok) {
@@ -248,15 +346,48 @@ export default function PelangganClient({ store: initialStore }) {
     }
   }
 
-  const handleDeletePromo = async (promoId) => {
-    if (!confirm('Hapus promo ini?')) return
+  const requestDeletePromo = (promo) => {
+    setPromoToDelete(promo)
+  }
+
+  const handleDeletePromo = async () => {
+    if (!promoToDelete) return
+    setDeletingPromo(true)
     try {
-      const res = await fetch(`/api/promos/${promoId}`, { method: 'DELETE' })
-      if (!res.ok) throw new Error('Gagal menghapus promo')
-      setPromos((prev) => prev.filter((p) => p.id !== promoId))
+      const res = await fetch(`/api/promos/${promoToDelete.id}`, { method: 'DELETE' })
+      if (!res.ok) {
+        const data = await res.json().catch(() => null)
+        throw new Error(data?.error || 'Gagal menghapus promo')
+      }
+      setPromos((prev) => prev.filter((p) => p.id !== promoToDelete.id))
+      setPromoToDelete(null)
       toast.success('Promo dihapus.')
     } catch (err) {
       toast.error(err.message)
+    } finally {
+      setDeletingPromo(false)
+    }
+  }
+
+  const handleTogglePromoActive = async (promo) => {
+    setTogglingPromoId(promo.id)
+    try {
+      const res = await fetch(`/api/promos/${promo.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_active: promo.is_active === false }),
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => null)
+        throw new Error(data?.error || 'Gagal mengubah status promo')
+      }
+      const data = await res.json()
+      setPromos((prev) => prev.map((p) => (p.id === promo.id ? data.promo : p)))
+      toast.success(data.promo.is_active ? 'Promo diaktifkan.' : 'Promo dinonaktifkan.')
+    } catch (err) {
+      toast.error(err.message)
+    } finally {
+      setTogglingPromoId(null)
     }
   }
 
@@ -265,9 +396,12 @@ export default function PelangganClient({ store: initialStore }) {
     setPromoName(promo.name || '')
     setPromoDescription(promo.description || '')
     setPromoType(promo.type || 'fixed_price')
-    setPromoValue(String(promo.value || ''))
+    setPromoValue(String(promo.value ?? ''))
     setPromoProductIds(promo.product_ids || [])
     setPromoUsageLimit(promo.usage_limit_per_phone ? String(promo.usage_limit_per_phone) : '')
+    setPromoStartsAt(wibDateTimeInputValue(promo.starts_at))
+    setPromoEndsAt(wibDateTimeInputValue(promo.ends_at))
+    setPromoIsActive(promo.is_active !== false)
     setShowPromoForm(true)
   }
 
@@ -311,41 +445,32 @@ export default function PelangganClient({ store: initialStore }) {
     )
   }
 
-  const normalizedSearch = customerSearch.trim().toLowerCase()
-  const filteredCustomers = customers.filter((cust) => {
-    if (!normalizedSearch) return true
-    return `${cust.name || ''} ${cust.phone || ''}`.toLowerCase().includes(normalizedSearch)
-  })
-  const totalCustomerPages = Math.max(1, Math.ceil(filteredCustomers.length / CUSTOMERS_PER_PAGE))
+  const totalCustomerPages = Math.max(1, Math.ceil(customersTotal / CUSTOMERS_PER_PAGE))
   const safeCustomerPage = Math.min(customerPage, totalCustomerPages)
-  const pagedCustomers = filteredCustomers.slice(
-    (safeCustomerPage - 1) * CUSTOMERS_PER_PAGE,
-    safeCustomerPage * CUSTOMERS_PER_PAGE
-  )
 
-  const downloadCustomersCsv = () => {
-    const rows = [['Nama', 'Nomor WA', 'Kunjungan', 'Total Belanja', 'Diskon Aktif']]
-    for (const cust of filteredCustomers) {
-      const visitCount = Number(cust.visit_count ?? 0)
-      const getsDiscount = visitCount >= Number(visitThreshold)
-      rows.push([
-        cust.name || '',
-        cust.phone || '',
-        visitCount,
-        Number(cust.total_spent ?? 0),
-        getsDiscount ? `${discountPercent}%` : 'Belum',
-      ])
+  const downloadCustomersCsv = async () => {
+    try {
+      const params = new URLSearchParams({ storeId: store.id })
+      if (customerQuery) params.set('search', customerQuery)
+
+      const res = await fetch(`/api/pelanggan/export?${params.toString()}`)
+      if (!res.ok) {
+        const data = await res.json().catch(() => null)
+        throw new Error(data?.error || 'Gagal mengunduh CSV pelanggan')
+      }
+
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `pelanggan-${new Date().toISOString().slice(0, 10)}.csv`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 0)
+    } catch (err) {
+      toast.error(err.message)
     }
-
-    const blob = new Blob([csvRowsToText(rows)], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `pelanggan-${new Date().toISOString().slice(0, 10)}.csv`
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 0)
   }
 
   return (
@@ -506,23 +631,18 @@ export default function PelangganClient({ store: initialStore }) {
               variant="secondary"
               size="sm"
               onClick={downloadCustomersCsv}
-              disabled={customersLoading || filteredCustomers.length === 0}
+              disabled={customersLoading || customersTotal === 0}
             >
               Download CSV
             </Button>
           </div>
 
-          {customersLoading && (
+          {customersLoading && customers.length === 0 && (
             <p style={{ color: 'var(--text-muted)' }}>
               Memuat daftar pelanggan...
             </p>
           )}
-          {!customersLoading && customers.length === 0 && (
-            <p style={{ color: 'var(--text-muted)' }}>
-              Belum ada pelanggan tercatat.
-            </p>
-          )}
-          {!customersLoading && customers.length > 0 && (
+          {(!customersLoading || customers.length > 0) && (
             <>
               <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.75rem' }}>
                 <input
@@ -538,23 +658,30 @@ export default function PelangganClient({ store: initialStore }) {
                   style={{ flex: '1 1 240px', maxWidth: '360px' }}
                 />
                 <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                  {filteredCustomers.length} pelanggan
+                  {customersTotal.toLocaleString('id-ID')} pelanggan
+                  {customersLoading ? ' · memuat...' : ''}
                 </span>
               </div>
 
-              {filteredCustomers.length === 0 ? (
+              {customers.length === 0 ? (
                 <p style={{ color: 'var(--text-muted)' }}>
-                  Tidak ada pelanggan yang cocok.{' '}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCustomerSearch('')
-                      setCustomerPage(1)
-                    }}
-                    style={{ background: 'none', border: 0, padding: 0, color: 'var(--primary-color)', cursor: 'pointer', textDecoration: 'underline', font: 'inherit' }}
-                  >
-                    Reset pencarian
-                  </button>
+                  {customerSearch.trim() ? (
+                    <>
+                      Tidak ada pelanggan yang cocok.{' '}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomerSearch('')
+                          setCustomerPage(1)
+                        }}
+                        style={{ background: 'none', border: 0, padding: 0, color: 'var(--primary-color)', cursor: 'pointer', textDecoration: 'underline', font: 'inherit' }}
+                      >
+                        Reset pencarian
+                      </button>
+                    </>
+                  ) : (
+                    'Belum ada pelanggan tercatat.'
+                  )}
                 </p>
               ) : (
                 <>
@@ -570,7 +697,7 @@ export default function PelangganClient({ store: initialStore }) {
                         </tr>
                       </thead>
                       <tbody>
-                        {pagedCustomers.map((cust) => {
+                        {customers.map((cust) => {
                           const visitCount = Number(cust.visit_count ?? 0)
                           const getsDiscount = visitCount >= Number(visitThreshold)
                           const waHref = whatsappHref(cust.phone)
@@ -777,6 +904,54 @@ export default function PelangganClient({ store: initialStore }) {
                 </div>
               </div>
 
+              <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                <div style={{ flex: '1 1 220px' }}>
+                  <label style={{ display: 'block', marginBottom: '0.25rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>
+                    Mulai (WIB, opsional)
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={promoStartsAt}
+                    onChange={(e) => setPromoStartsAt(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '0.5rem',
+                      borderRadius: '8px',
+                      border: '1px solid var(--border-color)',
+                    }}
+                  />
+                </div>
+
+                <div style={{ flex: '1 1 220px' }}>
+                  <label style={{ display: 'block', marginBottom: '0.25rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>
+                    Berakhir (WIB, opsional)
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={promoEndsAt}
+                    onChange={(e) => setPromoEndsAt(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '0.5rem',
+                      borderRadius: '8px',
+                      border: '1px solid var(--border-color)',
+                    }}
+                  />
+                </div>
+              </div>
+              <small style={{ color: 'var(--text-muted)', marginTop: '-0.25rem' }}>
+                Kosongkan salah satu atau keduanya kalau promo tidak dibatasi tanggal. Jam mengikuti WIB.
+              </small>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={promoIsActive}
+                  onChange={(e) => setPromoIsActive(e.target.checked)}
+                />
+                Promo aktif dan bisa dipakai di kasir
+              </label>
+
               <div>
                 <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>
                   Produk yang Dipromokan (pilih minimal 1)
@@ -884,79 +1059,118 @@ export default function PelangganClient({ store: initialStore }) {
         )}
         {!promosLoading && promos.length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {promos.map((promo) => (
-              <div
-                key={promo.id}
-                className="card"
-                style={{ padding: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}
-              >
-                <div style={{ flex: '1 1 300px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
-                    <strong style={{ fontSize: '1.05rem' }}>{promo.name}</strong>
-                    <span
+            {promos.map((promo) => {
+              const status = promoStatus(promo)
+              const statusStyle = PROMO_STATUS_STYLES[status.key] || PROMO_STATUS_STYLES.inactive
+              const isActive = promo.is_active !== false
+              const toggling = togglingPromoId === promo.id
+
+              return (
+                <div
+                  key={promo.id}
+                  className="card"
+                  style={{ padding: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}
+                >
+                  <div style={{ flex: '1 1 300px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
+                      <strong style={{ fontSize: '1.05rem' }}>{promo.name}</strong>
+                      <span
+                        style={{
+                          fontSize: '0.7rem',
+                          padding: '0.15rem 0.5rem',
+                          borderRadius: '999px',
+                          fontWeight: '700',
+                          ...statusStyle,
+                        }}
+                      >
+                        {status.label}
+                      </span>
+                    </div>
+                    {promo.description && (
+                      <p style={{ margin: '0 0 0.5rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                        {promo.description}
+                      </p>
+                    )}
+                    <div style={{ fontSize: '0.85rem', color: 'var(--text-main)' }}>
+                      <div><strong>Tipe:</strong> {promo.type === 'fixed_price' ? 'Harga Fix' : 'Diskon Persentase'}</div>
+                      <div><strong>Nilai:</strong> {promo.type === 'fixed_price'
+                        ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(promo.value)
+                        : `${promo.value}%`}</div>
+                      <div><strong>Periode:</strong> {promoPeriodLabel(promo)}</div>
+                      <div><strong>Produk:</strong> {promo.product_ids?.length || 0} produk</div>
+                      <div><strong>Batas per HP:</strong> {promo.usage_limit_per_phone ? `${promo.usage_limit_per_phone}x` : 'Unlimited'}</div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0, flexWrap: 'wrap' }}>
+                    <button
+                      onClick={() => handleTogglePromoActive(promo)}
+                      disabled={toggling}
                       style={{
-                        fontSize: '0.7rem',
-                        padding: '0.15rem 0.5rem',
-                        borderRadius: '999px',
-                        backgroundColor: promo.is_active ? '#dcfce7' : '#fee2e2',
-                        color: promo.is_active ? '#15803d' : '#b91c1c',
-                        fontWeight: '700',
+                        padding: '0.35rem 0.75rem',
+                        backgroundColor: '#f8fafc',
+                        color: 'var(--text-main)',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: '6px',
+                        fontWeight: '600',
+                        cursor: toggling ? 'not-allowed' : 'pointer',
+                        fontSize: '0.85rem',
                       }}
                     >
-                      {promo.is_active ? 'Aktif' : 'Nonaktif'}
-                    </span>
-                  </div>
-                  {promo.description && (
-                    <p style={{ margin: '0 0 0.5rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                      {promo.description}
-                    </p>
-                  )}
-                  <div style={{ fontSize: '0.85rem', color: 'var(--text-main)' }}>
-                    <div><strong>Tipe:</strong> {promo.type === 'fixed_price' ? 'Harga Fix' : 'Diskon Persentase'}</div>
-                    <div><strong>Nilai:</strong> {promo.type === 'fixed_price'
-                      ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(promo.value)
-                      : `${promo.value}%`}</div>
-                    <div><strong>Produk:</strong> {promo.product_ids?.length || 0} produk</div>
-                    <div><strong>Batas per HP:</strong> {promo.usage_limit_per_phone ? `${promo.usage_limit_per_phone}x` : 'Unlimited'}</div>
+                      {toggling ? 'Menyimpan...' : isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                    </button>
+                    <button
+                      onClick={() => handleEditPromo(promo)}
+                      style={{
+                        padding: '0.35rem 0.75rem',
+                        backgroundColor: 'var(--secondary-color)',
+                        color: 'var(--primary-color)',
+                        border: '1px solid var(--primary-color)',
+                        borderRadius: '6px',
+                        fontWeight: '600',
+                        cursor: 'pointer',
+                        fontSize: '0.85rem',
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => requestDeletePromo(promo)}
+                      style={{
+                        padding: '0.35rem 0.75rem',
+                        backgroundColor: '#fee2e2',
+                        color: '#b91c1c',
+                        border: '1px solid #fecaca',
+                        borderRadius: '6px',
+                        fontWeight: '600',
+                        cursor: 'pointer',
+                        fontSize: '0.85rem',
+                      }}
+                    >
+                      Hapus
+                    </button>
                   </div>
                 </div>
-                <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
-                  <button
-                    onClick={() => handleEditPromo(promo)}
-                    style={{
-                      padding: '0.35rem 0.75rem',
-                      backgroundColor: 'var(--secondary-color)',
-                      color: 'var(--primary-color)',
-                      border: '1px solid var(--primary-color)',
-                      borderRadius: '6px',
-                      fontWeight: '600',
-                      cursor: 'pointer',
-                      fontSize: '0.85rem',
-                    }}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDeletePromo(promo.id)}
-                    style={{
-                      padding: '0.35rem 0.75rem',
-                      backgroundColor: '#fee2e2',
-                      color: '#b91c1c',
-                      border: '1px solid #fecaca',
-                      borderRadius: '6px',
-                      fontWeight: '600',
-                      cursor: 'pointer',
-                      fontSize: '0.85rem',
-                    }}
-                  >
-                    Hapus
-                  </button>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(promoToDelete)}
+        title="Hapus promo?"
+        description={
+          promoToDelete
+            ? `Promo "${promoToDelete.name}" akan dihapus permanen. Riwayat pemakaian promo ini ikut terhapus dan tidak bisa dikembalikan.`
+            : ''
+        }
+        confirmLabel="Hapus promo"
+        busy={deletingPromo}
+        onConfirm={handleDeletePromo}
+        onClose={() => {
+          if (!deletingPromo) setPromoToDelete(null)
+        }}
+      />
     </div>
   )
 }

@@ -7,6 +7,7 @@ import Button from '@/components/ui/Button'
 import Field from '@/components/ui/Field'
 import Input from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
+import { MAX_PRODUCT_IMAGE_LENGTH } from '@/lib/catalog'
 import { compressImage, readFileAsDataUrl } from '@/app/c/[token]/imageUtils'
 import { addProduct } from './actions'
 import { Image as ImageIcon, X } from 'lucide-react'
@@ -38,6 +39,12 @@ function ProductImageField({ disabled }) {
       setCompressing(true)
       const compressed = await compressImage(file)
       const dataUrl = await readFileAsDataUrl(compressed)
+      if (dataUrl.length > MAX_PRODUCT_IMAGE_LENGTH) {
+        toast.error('Foto masih terlalu besar setelah dikompres. Pakai foto lain atau perkecil ukurannya.')
+        setImagePreview(null)
+        if (fileInputRef.current) fileInputRef.current.value = ''
+        return
+      }
       setImagePreview(dataUrl)
     } catch {
       toast.error('Gagal memproses gambar.')

@@ -28,8 +28,12 @@ function serviceWithResults(...results) {
   for (const method of ['select', 'update', 'eq', 'is', 'delete', 'lt', 'insert']) {
     query[method] = vi.fn(() => query)
   }
-  query.maybeSingle = vi.fn(async () => queue.shift())
-  query.single = vi.fn(async () => queue.shift())
+  // resolveStoreByToken() mencoba beberapa varian kolom. Kalau queue habis,
+  // kembalikan hasil kosong yang valid -- bukan undefined, yang membuat
+  // destructuring di findSession() melempar error dan menyamarkan hasil tes.
+  const next = async () => queue.shift() ?? { data: null, error: null }
+  query.maybeSingle = vi.fn(next)
+  query.single = vi.fn(next)
 
   const supabase = { from: vi.fn(() => query) }
   createServiceClient.mockReturnValue(supabase)

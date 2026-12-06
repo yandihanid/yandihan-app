@@ -1,7 +1,18 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { requireStoreOwnership, requireUser } from '@/lib/dal'
-import { checkRateLimit, tooManyRequests, clientIp } from '@/lib/rateLimit'
+import { checkRateLimit, tooManyRequests } from '@/lib/rateLimit'
+import {
+  normalizePromoProductIds,
+  parsePromoActive,
+  parsePromoDate,
+  parsePromoDescription,
+  parsePromoName,
+  parsePromoUsageLimit,
+  parsePromoValue,
+  validatePromoType,
+  validatePromoWindow,
+} from '@/lib/promo'
 
 const NO_STORE = { 'cache-control': 'private, no-store' }
 
@@ -32,7 +43,6 @@ export async function POST(req) {
   const { user, error: authErr } = await requireUser()
   if (authErr) return NextResponse.json({ error: authErr }, { status: 401, headers: NO_STORE })
 
-  const ip = clientIp(req)
   const rate = await checkRateLimit(`promo:create:${user.id}`, { limit: 20, windowSeconds: 300 })
   if (!rate.allowed) return tooManyRequests(rate.retryAfter)
 
@@ -43,49 +53,81 @@ export async function POST(req) {
     return NextResponse.json({ error: 'Body tidak valid' }, { status: 400, headers: NO_STORE })
   }
 
-  const { storeId, name, description, type, value, product_ids, usage_limit_per_phone, starts_at, ends_at } = body
+  const {
+    storeId,
+    name,
+    description,
+    type,
+    value,
+    product_ids,
+    usage_limit_per_phone,
+    starts_at,
+    ends_at,
+    is_active,
+  } = body || {}
 
   if (!storeId) return NextResponse.json({ error: 'storeId diperlukan' }, { status: 400, headers: NO_STORE })
-  if (!name || !name.trim()) return NextResponse.json({ error: 'Nama promo wajib diisi' }, { status: 400, headers: NO_STORE })
-  if (!type || !['fixed_price', 'percent_discount'].includes(type)) {
-    return NextResponse.json({ error: 'Tipe promo tidak valid (fixed_price atau percent_discount)' }, { status: 400, headers: NO_STORE })
-  }
-  if (value == null || Number(value) < 0) return NextResponse.json({ error: 'Nilai promo tidak valid' }, { status: 400, headers: NO_STORE })
-  if (type === 'percent_discount' && Number(value) > 100) {
-    return NextResponse.json({ error: 'Diskon persentase maksimal 100%' }, { status: 400, headers: NO_STORE })
-  }
-  if (!Array.isArray(product_ids) || product_ids.length === 0) {
-    return NextResponse.json({ error: 'Minimal 1 produk harus dipilih untuk promo' }, { status: 400, headers: NO_STORE })
-  }
+
+  const nameCheck = parsePromoName(name)
+  if (nameCheck.error) return NextResponse.json({ error: nameCheck.error }, { status: 400, headers: NO_STORE })
+
+  const typeError = validatePromoType(type)
+  if (typeError) return NextResponse.json({ error: typeError }, { status: 400, headers: NO_STORE })
+
+  const valueCheck = parsePromoValue(type, value)
+  if (valueCheck.error) return NextResponse.json({ error: valueCheck.error }, { status: 400, headers: NO_STORE })
+
+  const productsCheck = normalizePromoProductIds(product_ids)
+  if (productsCheck.error) return NextResponse.json({ error: productsCheck.error }, { status: 400, headers: NO_STORE })
+
+  const descriptionCheck = parsePromoDescription(description)
+  if (descriptionCheck.error) return NextResponse.json({ error: descriptionCheck.error }, { status: 400, headers: NO_STORE })
+
+  const usageCheck = parsePromoUsageLimit(usage_limit_per_phone)
+  if (usageCheck.error) return NextResponse.json({ error: usageCheck.error }, { status: 400, headers: NO_STORE })
+
+  const startsCheck = parsePromoDate(starts_at, 'Tanggal mulai')
+  if (startsCheck.error) return NextResponse.json({ error: startsCheck.error }, { status: 400, headers: NO_STORE })
+
+  const endsCheck = parsePromoDate(ends_at, 'Tanggal berakhir')
+  if (endsCheck.error) return NextResponse.json({ error: endsCheck.error }, { status: 400, headers: NO_STORE })
+
+  const windowError = validatePromoWindow(startsCheck.iso, endsCheck.iso)
+  if (windowError) return NextResponse.json({ error: windowError }, { status: 400, headers: NO_STORE })
+
+  const activeCheck = parsePromoActive(is_active)
+  if (activeCheck.error) return NextResponse.json({ error: activeCheck.error }, { status: 400, headers: NO_STORE })
 
   const { store, error: ownErr } = await requireStoreOwnership(storeId)
   if (ownErr) return NextResponse.json({ error: ownErr }, { status: 403, headers: NO_STORE })
 
   const supabase = await createClient()
 
-  // Validasi produk milik toko
+  // Validasi produk milik toko. productsCheck.ids sudah bebas duplikat, jadi
+  // jumlah baris yang kembali harus sama dengan jumlah ID yang diminta.
   const { data: products, error: prodErr } = await supabase
     .from('products')
     .select('id')
-    .eq('store_id', storeId)
-    .in('id', product_ids)
+    .eq('store_id', store.id)
+    .in('id', productsCheck.ids)
 
-  if (prodErr || !products || products.length !== product_ids.length) {
+  if (prodErr || !products || products.length !== productsCheck.ids.length) {
     return NextResponse.json({ error: 'Beberapa produk tidak valid atau bukan milik toko ini' }, { status: 400, headers: NO_STORE })
   }
 
   const { data: promo, error } = await supabase
     .from('promos')
     .insert({
-      store_id: storeId,
-      name: name.trim(),
-      description: description?.trim() || null,
+      store_id: store.id,
+      name: nameCheck.value,
+      description: descriptionCheck.value,
       type,
-      value: Number(value),
-      product_ids,
-      usage_limit_per_phone: usage_limit_per_phone ? Number(usage_limit_per_phone) : null,
-      starts_at: starts_at || null,
-      ends_at: ends_at || null,
+      value: valueCheck.value,
+      product_ids: productsCheck.ids,
+      usage_limit_per_phone: usageCheck.value,
+      starts_at: startsCheck.iso,
+      ends_at: endsCheck.iso,
+      is_active: activeCheck.provided ? activeCheck.value : true,
     })
     .select()
     .single()

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { formatRupiah, formatDateTimeWib } from '@/lib/format'
 
@@ -58,13 +58,29 @@ function pillStyle(active) {
  */
 export default function RealtimeTransactions({
   initialTransactions,
+  initialTotal,
+  initialCount,
+  totalPartial = false,
+  listLimit = null,
   storeId,
   filter,
   timeFilter,
   rangeStart,
   rangeEnd,
 }) {
-  const [transactions, setTransactions] = useState(initialTransactions || [])
+  const initialList = initialTransactions || []
+  const [transactions, setTransactions] = useState(initialList)
+  const [totalIncome, setTotalIncome] = useState(() =>
+    Number.isFinite(Number(initialTotal))
+      ? Number(initialTotal)
+      : initialList.reduce((sum, tx) => sum + Number(tx.amount || 0), 0)
+  )
+  const [transactionCount, setTransactionCount] = useState(() =>
+    Number.isFinite(Number(initialCount)) ? Number(initialCount) : initialList.length
+  )
+  // Menyimpan ID yang sudah diterima supaya transaksi yang sama tidak dihitung
+  // dua kali saat channel Realtime reconnect dan mengirim ulang payload.
+  const seenIdsRef = useRef(new Set(initialList.map((tx) => tx.id)))
 
   useEffect(() => {
     const startMs = rangeStart ? Date.parse(rangeStart) : null
@@ -109,11 +125,15 @@ export default function RealtimeTransactions({
             }
 
             if (cancelled) return
+            if (seenIdsRef.current.has(newTx.id)) return
+            seenIdsRef.current.add(newTx.id)
 
-            // Baris yang sama bisa datang dua kali (mis. setelah reconnect).
-            setTransactions((prev) =>
-              prev.some((tx) => tx.id === newTx.id) ? prev : [{ ...newTx, cashiers: cashier }, ...prev]
-            )
+            setTransactions((prev) => {
+              const next = [{ ...newTx, cashiers: cashier }, ...prev]
+              return listLimit ? next.slice(0, listLimit) : next
+            })
+            setTotalIncome((prev) => prev + Number(newTx.amount || 0))
+            setTransactionCount((prev) => prev + 1)
           }
         )
         .subscribe()
@@ -129,9 +149,7 @@ export default function RealtimeTransactions({
       cancelled = true
       removeChannel?.()
     }
-  }, [storeId, filter, rangeStart, rangeEnd])
-
-  const totalIncome = transactions.reduce((sum, tx) => sum + Number(tx.amount || 0), 0)
+  }, [storeId, filter, rangeStart, rangeEnd, listLimit])
 
   return (
     <>
@@ -143,6 +161,10 @@ export default function RealtimeTransactions({
           </span>
         </p>
         <h3 style={{ fontSize: '2.5rem', fontWeight: 'bold', margin: '0.5rem 0 0 0' }}>{formatRupiah(totalIncome)}</h3>
+        <p style={{ margin: '0.35rem 0 0', opacity: 0.8, fontSize: '0.8rem' }}>
+          {transactionCount.toLocaleString('id-ID')} transaksi
+          {totalPartial ? ' · total hanya dari daftar yang dimuat' : ''}
+        </p>
       </div>
 
       <div className="card" style={{ padding: '0', overflow: 'hidden' }}>
@@ -179,6 +201,16 @@ export default function RealtimeTransactions({
             </div>
           </div>
         </div>
+        {listLimit && (transactionCount > transactions.length || totalPartial) && (
+          <p style={{ margin: 0, padding: '0.75rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.85rem', borderBottom: '1px solid var(--border-color)' }}>
+            Menampilkan {transactions.length.toLocaleString('id-ID')} transaksi terbaru
+            {transactionCount > transactions.length ? ` dari ${transactionCount.toLocaleString('id-ID')} transaksi` : ''}.
+            {' '}
+            {totalPartial
+              ? 'Total di atas hanya dari daftar yang dimuat.'
+              : 'Total di atas mencakup seluruh periode.'}
+          </p>
+        )}
         <div className="table-container">
           <table>
             <thead>

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { parseProductType, splitProducts } from '@/lib/catalog'
+import {
+  MAX_PRODUCT_IMAGE_LENGTH,
+  parseProductImage,
+  parseProductType,
+  splitProducts,
+} from '@/lib/catalog'
 
 describe('catalog helpers', () => {
   it('accepts only the public product type enum', () => {
@@ -19,5 +24,17 @@ describe('catalog helpers', () => {
       main: [products[0], products[2]],
       sub: [products[1]],
     })
+  })
+
+  it('validates product images before they reach the shared catalog', () => {
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=='
+    expect(parseProductImage('')).toEqual({ imageUrl: null, error: null })
+    expect(parseProductImage(png)).toEqual({ imageUrl: png, error: null })
+    expect(parseProductImage('https://cdn.example.test/produk.jpg').error).toBeNull()
+    expect(parseProductImage('data:text/html;base64,PHNjcmlwdD4=').error).toMatch(/format foto/i)
+    expect(parseProductImage('bukan-foto').error).toBeTruthy()
+    expect(
+      parseProductImage(`data:image/png;base64,${'A'.repeat(MAX_PRODUCT_IMAGE_LENGTH)}`).error
+    ).toMatch(/besar/i)
   })
 })

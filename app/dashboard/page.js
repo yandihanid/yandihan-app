@@ -1,7 +1,7 @@
 import { createClient } from '@/utils/supabase/server'
 import { verifySession, getMyStore, getOnboardingState } from '@/lib/dal'
 import { planTier, hasOnTableFeature } from '@/lib/plan'
-import { wibRangeFor } from '@/lib/time'
+import { wibDayRange, wibRangeFor } from '@/lib/time'
 import OnboardingChecklist from './OnboardingChecklist'
 import RealtimeTransactions from './RealtimeTransactions'
 import UpgradeBanner from './UpgradeBanner'
@@ -13,6 +13,12 @@ export const dynamic = 'force-dynamic'
 // "semua waktu".
 const PAYMENT_FILTERS = new Set(['ALL', 'CASH', 'QRIS/TF'])
 const TIME_FILTERS = new Set(['TODAY', 'THIS_MONTH', 'ALL_TIME'])
+
+// "Semua waktu" tidak boleh menarik seluruh riwayat transaksi ke dalam satu
+// respons. Daftar dibatasi, sedangkan total dihitung lewat RPC agregat yang
+// sudah ada (report_daily_totals) supaya angkanya tetap utuh.
+const ALL_TIME_LIST_LIMIT = 200
+const ALL_TIME_START = '1970-01-01T00:00:00+07:00'
 
 export default async function Dashboard({ searchParams }) {
   const params = (await searchParams) || {}
@@ -61,13 +67,44 @@ export default async function Dashboard({ searchParams }) {
 
   if (filter !== 'ALL') query = query.eq('payment_method', filter)
   if (range) query = query.gte('created_at', range.start).lt('created_at', range.end)
+  if (timeFilter === 'ALL_TIME') query = query.limit(ALL_TIME_LIST_LIMIT)
 
-  // Checklist onboarding dan daftar transaksi tidak saling bergantung, jadi
-  // jalankan bersamaan alih-alih menunggu satu per satu.
-  const [onboarding, { data: transactions }] = await Promise.all([
+  // Total untuk "Semua waktu" dihitung di database, bukan dengan menarik
+  // seluruh baris transaksi. RPC ini sudah dipakai halaman laporan dan tetap
+  // memeriksa kepemilikan toko lewat auth.uid().
+  const summaryPromise = timeFilter === 'ALL_TIME'
+    ? supabase.rpc('report_daily_totals', {
+        p_store_id: store.id,
+        p_from: ALL_TIME_START,
+        p_to: wibDayRange().end,
+        p_payment_method: filter === 'ALL' ? null : filter,
+      })
+    : Promise.resolve({ data: null, error: null })
+
+  // Checklist onboarding, daftar transaksi, dan ringkasan tidak saling
+  // bergantung, jadi jalankan bersamaan alih-alih menunggu satu per satu.
+  const [onboarding, { data: transactions }, summary] = await Promise.all([
     onboardingPromise,
     query,
+    summaryPromise,
   ])
+
+  const transactionList = transactions || []
+  let totalIncome = transactionList.reduce((sum, tx) => sum + Number(tx.amount || 0), 0)
+  let transactionCount = transactionList.length
+  let totalPartial = false
+
+  if (timeFilter === 'ALL_TIME') {
+    if (!summary?.error && Array.isArray(summary?.data)) {
+      totalIncome = summary.data.reduce((sum, row) => sum + Number(row.gross_total || 0), 0)
+      transactionCount = summary.data.reduce((sum, row) => sum + Number(row.transaction_count || 0), 0)
+    } else {
+      // Migrasi 0006 belum terpasang: jangan tampilkan angka yang seolah-olah
+      // total penuh. Komponen memberi tahu bahwa total hanya dari daftar.
+      totalPartial = true
+    }
+  }
+
   const isOnboarding = onboarding.transactionCount === 0
 
   // planTier(), bukan store.subscription_tier mentah: PRO yang masa aktifnya
@@ -111,7 +148,11 @@ export default async function Dashboard({ searchParams }) {
           react-hooks/set-state-in-effect). */}
       <RealtimeTransactions
         key={`${filter}|${timeFilter}`}
-        initialTransactions={transactions || []}
+        initialTransactions={transactionList}
+        initialTotal={totalIncome}
+        initialCount={transactionCount}
+        totalPartial={totalPartial}
+        listLimit={timeFilter === 'ALL_TIME' ? ALL_TIME_LIST_LIMIT : null}
         storeId={store.id}
         filter={filter}
         timeFilter={timeFilter}

@@ -46,7 +46,7 @@ export default function IngredientRow({ ingredient, storeId }) {
     }
     toast.success(`"${ingredient.name}" diperbarui.`)
     setEditing(false)
-    // eslint-disable-next-line no-restricted-globals
+
     location.reload()
   }
 
@@ -65,7 +65,7 @@ export default function IngredientRow({ ingredient, storeId }) {
       return
     }
     toast.success(`Stok "${ingredient.name}" disesuaikan.`)
-    // eslint-disable-next-line no-restricted-globals
+
     location.reload()
   }
 
@@ -84,7 +84,7 @@ export default function IngredientRow({ ingredient, storeId }) {
       return
     }
     toast.success(`Bahan baku "${ingredient.name}" dihapus.`)
-    // eslint-disable-next-line no-restricted-globals
+
     location.reload()
   }
 

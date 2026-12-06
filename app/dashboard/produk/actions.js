@@ -12,22 +12,20 @@
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { requireStoreOwnership, requireProductOwnership } from '@/lib/dal'
-import { parseCategory } from '@/lib/catalog'
+import { parseCategory, parseProductImage } from '@/lib/catalog'
 
 export async function addProduct(formData) {
   const name = String(formData.get('name') || '').trim()
   const price = formData.get('price')
   const stock = formData.get('stock')
   const { category, error: categoryError } = parseCategory(formData.get('category'))
-  const rawImage = String(formData.get('imageUrl') || '').trim()
-  const imageUrl = rawImage && (rawImage.startsWith('http://') || rawImage.startsWith('https://') || rawImage.startsWith('data:image/'))
-    ? rawImage
-    : null
+  const { imageUrl, error: imageError } = parseProductImage(formData.get('imageUrl'))
 
   const { store, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
   if (ownErr) return { error: ownErr }
 
   if (categoryError) return { error: categoryError }
+  if (imageError) return { error: imageError }
   if (!name || price === null || stock === null) return { error: 'Data tidak lengkap' }
   if (name.length > 120) return { error: 'Nama produk terlalu panjang (maks 120 karakter)' }
 

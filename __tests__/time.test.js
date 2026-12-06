@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   wibDateString,
+  wibDateTimeInputToIso,
+  wibDateTimeInputValue,
   wibDayRange,
   wibLastDaysRange,
   wibMonthRange,
@@ -45,5 +47,21 @@ describe('WIB time ranges', () => {
       end: '2026-02-28T17:00:00.000Z',
     })
     expect(wibRangeFor('ALL_TIME', now)).toBeNull()
+  })
+})
+
+describe('WIB datetime input helpers', () => {
+  it('converts a WIB datetime-local value to UTC ISO', () => {
+    expect(wibDateTimeInputToIso('2026-12-06T10:30')).toBe('2026-12-06T03:30:00.000Z')
+  })
+
+  it('returns null for empty or invalid values', () => {
+    expect(wibDateTimeInputToIso('')).toBeNull()
+    expect(wibDateTimeInputToIso('bukan tanggal')).toBeNull()
+  })
+
+  it('renders a stored timestamp as WIB datetime-local', () => {
+    expect(wibDateTimeInputValue('2026-12-06T03:30:00.000Z')).toBe('2026-12-06T10:30')
+    expect(wibDateTimeInputValue(null)).toBe('')
   })
 })

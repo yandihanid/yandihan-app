@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { requireStoreOwnership } from '@/lib/dal'
 import { csvRowsToText } from '@/lib/csv'
+import { checkRateLimit, tooManyRequests } from '@/lib/rateLimit'
 import {
   LEDGER_TYPE_LABELS,
   applyLedgerFilters,
@@ -15,8 +16,11 @@ const NO_STORE = { 'cache-control': 'private, no-store' }
 
 export async function GET(req) {
   const url = new URL(req.url)
-  const { store, error: ownErr } = await requireStoreOwnership(url.searchParams.get('storeId'))
+  const { store, user, error: ownErr } = await requireStoreOwnership(url.searchParams.get('storeId'))
   if (ownErr) return NextResponse.json({ error: ownErr }, { status: 403, headers: NO_STORE })
+
+  const rate = await checkRateLimit(`export:ledger:${user.id}`, { limit: 10, windowSeconds: 60 })
+  if (!rate.allowed) return tooManyRequests(rate.retryAfter)
 
   const filters = parseLedgerFilters(url.searchParams)
   const supabase = await createClient()
