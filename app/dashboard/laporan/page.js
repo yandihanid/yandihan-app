@@ -5,6 +5,7 @@ import { verifySession, getMyStore } from '@/lib/dal'
 import { isPro, planTier } from '@/lib/plan'
 import { wibDateString, wibDayRange, wibLabel, wibLastDaysRange, wibMonthRange } from '@/lib/time'
 import { formatRupiah } from '@/lib/format'
+import FilterPills from '@/components/ui/FilterPills'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,14 +45,6 @@ function reportHref(filter, dates) {
 function exportHref(storeId, filter, dates) {
   const params = new URLSearchParams({ storeId, filter, from: dates.from, to: dates.to })
   return `/api/export/laporan?${params.toString()}`
-}
-
-function pillStyle(active) {
-  return {
-    padding: '0.5rem 0.8rem', borderRadius: '6px', fontSize: '0.875rem', fontWeight: '600',
-    backgroundColor: active ? 'white' : 'transparent', color: active ? 'var(--text-main)' : 'var(--text-muted)',
-    boxShadow: active ? 'var(--shadow-sm)' : 'none',
-  }
 }
 
 function ErrorNotice({ error }) {
@@ -158,6 +151,9 @@ export default async function LaporanPage({ searchParams }) {
     { label: 'Bulan ini', dates: monthDates(0, now) },
     { label: 'Bulan lalu', dates: monthDates(-1, now) },
   ]
+  const paymentItems = [['ALL', 'Semua'], ['CASH', 'Tunai'], ['QRIS/TF', 'QRIS/TF']].map(
+    ([value, label]) => ({ value, label, href: reportHref(value, dates) })
+  )
 
   await verifySession('/dashboard/laporan')
   const store = await getMyStore()
@@ -194,11 +190,7 @@ export default async function LaporanPage({ searchParams }) {
           <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Laporan Pendapatan</h2>
           <p style={{ color: 'var(--text-muted)' }}>{store.name} · Paket {tier}</p>
         </div>
-        <div aria-label="Filter metode pembayaran" style={{ display: 'flex', backgroundColor: '#f1f5f9', borderRadius: '8px', padding: '0.25rem' }}>
-          {[['ALL', 'Semua'], ['CASH', 'Tunai'], ['QRIS/TF', 'QRIS/TF']].map(([value, label]) => (
-            <Link key={value} href={reportHref(value, dates)} aria-current={filter === value ? 'page' : undefined} style={pillStyle(filter === value)}>{label}</Link>
-          ))}
-        </div>
+        <FilterPills items={paymentItems} value={filter} label="Filter metode pembayaran" />
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>

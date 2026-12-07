@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import Link from 'next/link'
+import FilterPills from '@/components/ui/FilterPills'
 import { formatRupiah, formatDateTimeWib } from '@/lib/format'
 
 /**
@@ -29,19 +29,6 @@ const METHOD_TABS = [
   ['CASH', 'Tunai'],
   ['QRIS/TF', 'QRIS/TF'],
 ]
-
-/** Satu gaya pill, dulu ditulis ulang enam kali dengan isi yang sama. */
-function pillStyle(active) {
-  return {
-    padding: '0.5rem 1rem',
-    borderRadius: '6px',
-    fontSize: '0.875rem',
-    fontWeight: '500',
-    backgroundColor: active ? 'white' : 'transparent',
-    color: active ? 'var(--text-main)' : 'var(--text-muted)',
-    boxShadow: active ? 'var(--shadow-sm)' : 'none',
-  }
-}
 
 /**
  * Daftar transaksi + total, diperbarui lewat Supabase Realtime.
@@ -78,6 +65,18 @@ export default function RealtimeTransactions({
   const [transactionCount, setTransactionCount] = useState(() =>
     Number.isFinite(Number(initialCount)) ? Number(initialCount) : initialList.length
   )
+
+  const timeItems = TIME_TABS.map(([value, label]) => ({
+    value,
+    label,
+    href: `/dashboard?filter=${encodeURIComponent(filter)}&time=${value}`,
+  }))
+  const methodItems = METHOD_TABS.map(([value, label]) => ({
+    value,
+    label,
+    href: `/dashboard?filter=${encodeURIComponent(value)}&time=${timeFilter}`,
+  }))
+
   // Menyimpan ID yang sudah diterima supaya transaksi yang sama tidak dihitung
   // dua kali saat channel Realtime reconnect dan mengirim ulang payload.
   const seenIdsRef = useRef(new Set(initialList.map((tx) => tx.id)))
@@ -171,34 +170,9 @@ export default function RealtimeTransactions({
         <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <h3 style={{ fontSize: '1.25rem', fontWeight: '600', margin: 0 }}>Riwayat Transaksi</h3>
 
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-            {/* Toggle Waktu */}
-            <div style={{ display: 'flex', backgroundColor: '#f1f5f9', borderRadius: '8px', padding: '0.25rem' }}>
-              {TIME_TABS.map(([value, label]) => (
-                <Link
-                  key={value}
-                  href={`/dashboard?filter=${encodeURIComponent(filter)}&time=${value}`}
-                  aria-current={timeFilter === value ? 'page' : undefined}
-                  style={pillStyle(timeFilter === value)}
-                >
-                  {label}
-                </Link>
-              ))}
-            </div>
-
-            {/* Toggle Filter Metode */}
-            <div style={{ display: 'flex', backgroundColor: '#f1f5f9', borderRadius: '8px', padding: '0.25rem' }}>
-              {METHOD_TABS.map(([value, label]) => (
-                <Link
-                  key={value}
-                  href={`/dashboard?filter=${encodeURIComponent(value)}&time=${timeFilter}`}
-                  aria-current={filter === value ? 'page' : undefined}
-                  style={pillStyle(filter === value)}
-                >
-                  {label}
-                </Link>
-              ))}
-            </div>
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <FilterPills items={timeItems} value={timeFilter} label="Rentang waktu" />
+            <FilterPills items={methodItems} value={filter} label="Metode pembayaran" />
           </div>
         </div>
         {listLimit && (transactionCount > transactions.length || totalPartial) && (

@@ -2,6 +2,7 @@ import { createClient } from '@/utils/supabase/server'
 import { verifySession, getMyStore, getOnboardingState } from '@/lib/dal'
 import { planTier, hasOnTableFeature } from '@/lib/plan'
 import { wibDayRange, wibRangeFor } from '@/lib/time'
+import Badge from '@/components/ui/Badge'
 import OnboardingChecklist from './OnboardingChecklist'
 import RealtimeTransactions from './RealtimeTransactions'
 import UpgradeBanner from './UpgradeBanner'
@@ -113,6 +114,19 @@ export default async function Dashboard({ searchParams }) {
 
   return (
     <div className="animate-fade-in flex flex-col gap-4">
+      {/* Judul halaman selalu muncul lebih dulu. Sebelumnya banner upgrade
+          dirender di atas judul, sehingga pengguna baru disambut tawaran
+          berbayar sebelum tahu halaman apa yang sedang dibuka. */}
+      <div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, margin: 0 }}>Ringkasan Toko</h2>
+          <Badge variant={tier === 'PRO' ? 'info' : 'neutral'}>{tier}</Badge>
+        </div>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.9375rem', margin: '0.25rem 0 0' }}>
+          {store.name} · Pantau pemasukan dan transaksi terbaru.
+        </p>
+      </div>
+
       <UpgradeBanner
         storeId={store.id}
         subscriptionTier={tier}
@@ -120,24 +134,6 @@ export default async function Dashboard({ searchParams }) {
         onTableEnabled={hasOnTableFeature(store)}
         onTableUntil={store.on_table_until || null}
       />
-
-      <h2 style={{ fontSize: '1.5rem', fontWeight: '600', marginTop: tier === 'FREE' ? '1rem' : '0' }}>
-        Ringkasan Toko: {store.name}
-        <span
-          style={{
-            fontSize: '0.875rem',
-            fontWeight: 'bold',
-            marginLeft: '0.5rem',
-            backgroundColor: tier === 'PRO' ? 'var(--secondary-color)' : 'var(--border-color)',
-            color: tier === 'PRO' ? 'var(--primary-color)' : 'var(--text-muted)',
-            padding: '0.2rem 0.6rem',
-            borderRadius: '99px',
-            verticalAlign: 'middle',
-          }}
-        >
-          {tier}
-        </span>
-      </h2>
 
       {/* Checklist bertahan sampai transaksi pertama masuk, bukan hanya sampai
           toko dibuat: toko yang ada tapi tanpa produk/kasir sama saja belum

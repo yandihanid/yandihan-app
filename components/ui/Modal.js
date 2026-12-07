@@ -1,6 +1,14 @@
 'use client'
 
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
+
+// Portal hanya boleh dirender setelah hidrasi. Snapshot server `false` membuat
+// markup awal sama dengan server (tidak ada <dialog>), lalu React merender
+// portal ke document.body setelah mount.
+const subscribePortal = () => () => {}
+const getClientSnapshot = () => true
+const getServerSnapshot = () => false
 
 /**
  * Dialog di atas <dialog> native + showModal().
@@ -19,6 +27,7 @@ export default function Modal({ open, onClose, title, children, actions, labelle
   const ref = useRef(null)
   const autoId = useId()
   const titleId = labelledBy ?? `${autoId}-title`
+  const mounted = useSyncExternalStore(subscribePortal, getClientSnapshot, getServerSnapshot)
 
   useEffect(() => {
     const el = ref.current
@@ -38,7 +47,9 @@ export default function Modal({ open, onClose, title, children, actions, labelle
     return () => el.removeEventListener('close', handleClose)
   }, [onClose])
 
-  return (
+  if (!mounted) return null
+
+  return createPortal(
     <dialog ref={ref} className="modal" aria-labelledby={title ? titleId : undefined}>
       <div className="modal-body">
         {title && (
@@ -49,6 +60,7 @@ export default function Modal({ open, onClose, title, children, actions, labelle
         {children}
       </div>
       {actions && <div className="modal-actions">{actions}</div>}
-    </dialog>
+    </dialog>,
+    document.body
   )
 }

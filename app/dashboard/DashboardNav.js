@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
@@ -56,6 +56,9 @@ function isActive(pathname, { href, exact }) {
 export default function DashboardNav({ isAdmin }) {
   const pathname = usePathname()
   const [moreOpen, setMoreOpen] = useState(false)
+  const triggerRef = useRef(null)
+  const sheetRef = useRef(null)
+  const closeRef = useRef(null)
 
   const menus = isAdmin
     ? [
@@ -71,18 +74,51 @@ export default function DashboardNav({ isAdmin }) {
   const secondaryItems = menus.filter((item) => !item.primary)
   const secondaryActive = secondaryItems.some((item) => isActive(pathname, item))
 
-  // Kunci scroll halaman selama sheet terbuka, dan izinkan Esc untuk menutup.
+  // Kunci scroll halaman selama sheet terbuka, pindahkan fokus ke dalam sheet,
+  // jebak Tab di sana, dan kembalikan fokus ke tombol "Lainnya" saat ditutup.
+  // Tanpa ini, sheet terlihat seperti dialog tetapi pengguna keyboard masih
+  // bisa menab ke tautan di belakang overlay.
   useEffect(() => {
     if (!moreOpen) return
+
     const previousOverflow = document.body.style.overflow
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setMoreOpen(false)
-    }
+    const previouslyFocused = document.activeElement
+
     document.body.style.overflow = 'hidden'
+    closeRef.current?.focus()
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setMoreOpen(false)
+        return
+      }
+      if (event.key !== 'Tab' || !sheetRef.current) return
+
+      const focusable = Array.from(
+        sheetRef.current.querySelectorAll(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      )
+      if (focusable.length === 0) return
+
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
     window.addEventListener('keydown', handleKeyDown)
     return () => {
       document.body.style.overflow = previousOverflow
       window.removeEventListener('keydown', handleKeyDown)
+      if (previouslyFocused instanceof HTMLElement && document.contains(previouslyFocused)) {
+        previouslyFocused.focus()
+      }
     }
   }, [moreOpen])
 
@@ -109,9 +145,11 @@ export default function DashboardNav({ isAdmin }) {
 
         {secondaryItems.length > 0 && (
           <button
+            ref={triggerRef}
             type="button"
             className="sidebar-link sidebar-more"
             aria-expanded={moreOpen}
+            aria-haspopup="dialog"
             aria-controls="dashboard-more-menu"
             aria-current={secondaryActive ? 'page' : undefined}
             aria-label={secondaryActive ? 'Menu lainnya, halaman aktif ada di dalam' : 'Menu lainnya'}
@@ -129,6 +167,7 @@ export default function DashboardNav({ isAdmin }) {
           onClick={() => setMoreOpen(false)}
         >
           <div
+            ref={sheetRef}
             id="dashboard-more-menu"
             className="dashboard-sheet"
             role="dialog"
@@ -139,6 +178,7 @@ export default function DashboardNav({ isAdmin }) {
             <div className="dashboard-sheet-head">
               <span>Menu lainnya</span>
               <button
+                ref={closeRef}
                 type="button"
                 className="dashboard-sheet-close"
                 onClick={() => setMoreOpen(false)}

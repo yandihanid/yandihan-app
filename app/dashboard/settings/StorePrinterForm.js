@@ -1,12 +1,19 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
 import { RECEIPT_PRINTER_WIDTHS, normalizeReceiptPrinter } from '@/lib/receiptPrinter'
 import { isBluetoothSupported } from '@/lib/bluetoothPrinter'
 import { updateStorePrinter } from './actions'
+
+// Web Bluetooth hanya ada di browser, jadi hasil render server selalu
+// "tidak didukung". Snapshot server false mencegah blok printer Bluetooth
+// muncul di HTML server lalu berbeda dengan render klien (hydration mismatch).
+const subscribeBluetooth = () => () => {}
+const getBluetoothSnapshot = () => isBluetoothSupported()
+const getBluetoothServerSnapshot = () => false
 
 /**
  * Lebar kertas struk.
@@ -19,6 +26,11 @@ import { updateStorePrinter } from './actions'
 export default function StorePrinterForm({ store }) {
   const router = useRouter()
   const [value, setValue] = useState(normalizeReceiptPrinter(store?.receipt_printer))
+  const bluetoothSupported = useSyncExternalStore(
+    subscribeBluetooth,
+    getBluetoothSnapshot,
+    getBluetoothServerSnapshot
+  )
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState(null)
 
@@ -69,7 +81,7 @@ export default function StorePrinterForm({ store }) {
         </select>
       </div>
 
-      {isBluetoothSupported() && (
+      {bluetoothSupported && (
         <div className="setting-row">
           <div className="setting-row-text">
             <strong>Printer Bluetooth (struk langsung)</strong>

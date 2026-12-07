@@ -231,7 +231,7 @@ export default async function GudangProduk({ searchParams }) {
         {productRows.length ? (
           <>
             <div className="table-scroll" style={{ marginTop: '1rem' }}>
-              <table>
+              <table className="produk-table">
                 <thead>
                   <tr>
                     <th>Nama Produk</th>

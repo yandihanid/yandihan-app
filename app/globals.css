@@ -782,6 +782,17 @@ tr:hover td {
   padding: 0.875rem 0;
 }
 
+.dashboard-header .container {
+  gap: 0.75rem;
+}
+
+.dashboard-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
 .dashboard-brand {
   font-size: 1.25rem;
   font-weight: 700;
@@ -818,6 +829,19 @@ tr:hover td {
   background-color: rgba(255, 255, 255, 0.22);
 }
 
+/* "Layar Kasir" memakai .btn-ghost, yang warnanya abu-abu untuk latar terang.
+   Di atas header biru, teksnya nyaris tak terbaca. Samakan dengan tombol
+   Keluar: putih di atas latar transparan. */
+.dashboard-header .dashboard-open-cashier {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.dashboard-header .dashboard-open-cashier:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
 .dashboard-container {
   display: flex;
   gap: 2rem;
@@ -841,6 +865,20 @@ tr:hover td {
   flex-direction: column;
   gap: 0.25rem;
   flex-shrink: 0;
+}
+
+/* Di desktop, menu ikut terlihat saat halaman panjang (tabel transaksi,
+   laporan, daftar produk). Sebelumnya sidebar ikut tergulir keluar layar,
+   jadi pengguna harus kembali ke atas hanya untuk pindah halaman. */
+@media (min-width: 769px) {
+  .dashboard-sidebar {
+    position: sticky;
+    top: 1.5rem;
+    align-self: flex-start;
+    max-height: calc(100vh - 3rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }
 
 .sidebar-link {
@@ -978,6 +1016,28 @@ tr:hover td {
      toast error yang tidak hilang sendiri menutupinya selamanya. */
   .toast-stack {
     bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Di layar sangat sempit, label "Layar Kasir" disembunyikan secara visual
+   supaya brand + dua tombol tidak berdesakan. Teksnya tetap ada untuk
+   pembaca layar. */
+@media (max-width: 480px) {
+  .dashboard-open-cashier {
+    min-width: var(--tap-target);
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+
+  .dashboard-open-cashier-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -2294,8 +2354,16 @@ tr:hover td {
 .produk-form-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 1rem;
+}
+
+/* Label dan input semua field mulai di garis yang sama. Sebelumnya
+   align-items: flex-end membuat "Nama Produk" turun sendirian karena field
+   Kategori punya teks bantuan di bawahnya. Tombol tetap menempel ke bawah
+   supaya sejajar dengan input, bukan dengan label. */
+.produk-form-row > .btn {
+  align-self: flex-end;
 }
 
 /* Nama produk dua kali lebih lebar dari harga dan stok: nama bisa panjang
@@ -2309,6 +2377,41 @@ tr:hover td {
 
 .produk-form-row .form-group:first-of-type {
   flex: 2 1 200px;
+}
+
+/* Tabel produk punya lima kolom dan tiga kontrol inline per baris. Tanpa
+   lebar kolom yang tegas, total lebar minimumnya melebihi kartu di desktop
+   sehingga tombol "Simpan"/"Hapus" terpotong di tepi kanan. `table-layout:
+   fixed` membuat kontrol membungkus ke baris berikutnya, bukan meluber. */
+.produk-table {
+  table-layout: fixed;
+}
+
+.produk-table th:nth-child(1) { width: 22%; }
+.produk-table th:nth-child(2) { width: 23%; }
+.produk-table th:nth-child(3) { width: 13%; }
+.produk-table th:nth-child(4) { width: 11%; }
+.produk-table th:nth-child(5) { width: 31%; }
+
+.produk-table td {
+  vertical-align: middle;
+}
+
+.produk-table .produk-category-form,
+.produk-table .produk-actions,
+.produk-table .produk-stock-form {
+  flex-wrap: wrap;
+}
+
+.produk-table .produk-category-input {
+  flex: 1 1 90px;
+  width: auto;
+  min-width: 0;
+}
+
+.produk-table .produk-stock-input {
+  flex: 0 0 64px;
+  width: 64px;
 }
 
 .produk-actions {
