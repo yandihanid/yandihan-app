@@ -4,6 +4,7 @@ import { createXenditInvoice } from '@/lib/xendit'
 import { normalizeItems } from '@/lib/transactionValidation'
 import { checkRateLimit, clientIp, tooManyRequests } from '@/lib/rateLimit'
 import { resolveBaseUrl } from '@/lib/site'
+import { hasOnTableFeature } from '@/lib/plan'
 import {
   TABLE_SERVICE_FEE_IDR,
   tableInvoiceExternalId,
@@ -52,16 +53,28 @@ export async function POST(req) {
 
   const supabase = createServiceClient()
 
-  const { data: store } = await supabase
+  // `on_table_until` baru ada setelah migrasi 0028. Kalau database belum
+  // menjalankan migrasi itu, fallback ke bentuk lama agar pemesanan meja tidak
+  // mati total; masa aktif tidak bisa ditegakkan pada database tersebut.
+  let storeRes = await supabase
     .from('stores')
-    .select('id, name, on_table_enabled')
+    .select('id, name, on_table_enabled, on_table_until')
     .eq('id', storeId)
     .maybeSingle()
 
+  if (storeRes.error) {
+    storeRes = await supabase
+      .from('stores')
+      .select('id, name, on_table_enabled')
+      .eq('id', storeId)
+      .maybeSingle()
+  }
+
+  const store = storeRes.data
   if (!store) return NextResponse.json({ error: 'Toko tidak ditemukan' }, { status: 404, headers: NO_STORE })
-  if (!store.on_table_enabled) {
+  if (!hasOnTableFeature(store)) {
     return NextResponse.json(
-      { error: 'Fitur On the Table belum aktif. Aktifkan add-on PRO terlebih dahulu.' },
+      { error: 'Fitur On the Table belum aktif atau masa aktifnya sudah berakhir.' },
       { status: 403, headers: NO_STORE }
     )
   }

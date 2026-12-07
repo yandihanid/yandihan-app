@@ -3,9 +3,12 @@ import {
   isPro,
   planTier,
   maxCashiers,
+  hasOnTableFeature,
+  nextOnTableUntil,
   PRO_MONTHLY_PRICE_IDR,
   PRO_ON_TABLE_MONTHLY_PRICE_IDR,
   PLAN_LIMITS,
+  ON_TABLE_ADDON_DAYS,
 } from '@/lib/plan'
 
 const FREE_STORE = { subscription_tier: 'FREE', subscription_end_date: null }
@@ -71,6 +74,62 @@ describe('plan helpers', () => {
 
     it('PRO + On the Table = Rp 128.000', () => {
       expect(PRO_ON_TABLE_MONTHLY_PRICE_IDR).toBe(128000)
+    })
+  })
+
+  describe('hasOnTableFeature', () => {
+    it('false untuk toko kosong', () => {
+      expect(hasOnTableFeature(null)).toBe(false)
+      expect(hasOnTableFeature({})).toBe(false)
+    })
+
+    it('aktif tanpa tanggal dianggap grandfathered', () => {
+      expect(hasOnTableFeature({ on_table_enabled: true, on_table_until: null })).toBe(true)
+    })
+
+    it('aktif kalau masa aktif masih tersisa', () => {
+      expect(hasOnTableFeature({
+        on_table_enabled: true,
+        on_table_until: new Date(Date.now() + 60_000).toISOString(),
+      })).toBe(true)
+    })
+
+    it('mati kalau masa aktif sudah lewat', () => {
+      expect(hasOnTableFeature({
+        on_table_enabled: true,
+        on_table_until: new Date(Date.now() - 60_000).toISOString(),
+      })).toBe(false)
+    })
+
+    it('tanggal tidak valid tidak mengunci toko', () => {
+      expect(hasOnTableFeature({
+        on_table_enabled: true,
+        on_table_until: 'bukan-tanggal',
+      })).toBe(true)
+    })
+  })
+
+  describe('nextOnTableUntil', () => {
+    const now = Date.UTC(2026, 0, 1)
+    const day = 24 * 60 * 60 * 1000
+
+    it('menambah 30 hari dari sekarang kalau belum punya masa aktif', () => {
+      expect(nextOnTableUntil(null, now)).toBe(
+        new Date(now + ON_TABLE_ADDON_DAYS * day).toISOString()
+      )
+    })
+
+    it('memperpanjang dari sisa masa aktif, bukan dari sekarang', () => {
+      const future = now + 10 * day
+      expect(nextOnTableUntil(new Date(future).toISOString(), now)).toBe(
+        new Date(future + ON_TABLE_ADDON_DAYS * day).toISOString()
+      )
+    })
+
+    it('masa aktif yang sudah lewat dihitung dari sekarang', () => {
+      expect(nextOnTableUntil(new Date(now - 10 * day).toISOString(), now)).toBe(
+        new Date(now + ON_TABLE_ADDON_DAYS * day).toISOString()
+      )
     })
   })
 })

@@ -1,6 +1,7 @@
 import { createServiceClient } from '@/utils/supabase/service'
 import { TABLE_SERVICE_FEE_IDR } from '@/lib/tableOrderFlow'
 import { normalizeTheme } from '@/lib/storeTheme'
+import { hasOnTableFeature } from '@/lib/plan'
 import TableOrderClient from './TableOrderClient'
 import TableOrderStatus from './TableOrderStatus'
 import styles from './tableOrder.module.css'
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic'
 const PRODUCT_FIELDS = 'id, name, price, stock, stock_mode, is_sub_product, image_url, category'
 
 const STORE_FIELDS =
-  'id, name, address, phone, on_table_enabled, logo_url, gmaps_review_url, gmaps_review_note, theme_color'
+  'id, name, address, phone, on_table_enabled, on_table_until, logo_url, gmaps_review_url, gmaps_review_note, theme_color'
 
 // Bentuk lama, tanpa kolom branding. Dipakai hanya kalau select utama gagal
 // karena database belum menjalankan migrasi 0020. Tanpa fallback ini, satu
@@ -21,7 +22,7 @@ const STORE_FIELDS_WITHOUT_BRANDING = 'id, name, address, phone, on_table_enable
 
 // Bentuk dengan branding tapi tanpa tema (migrasi 0023 belum dijalankan).
 const STORE_FIELDS_WITHOUT_THEME =
-  'id, name, address, phone, on_table_enabled, logo_url, gmaps_review_url, gmaps_review_note'
+  'id, name, address, phone, on_table_enabled, on_table_until, logo_url, gmaps_review_url, gmaps_review_note'
 
 function Notice({ title, message }) {
   return (
@@ -134,11 +135,11 @@ export default async function TableOrderPage({ params, searchParams }) {
 
   const theme = normalizeTheme(store.theme_color)
 
-  if (!store.on_table_enabled) {
+  if (!hasOnTableFeature(store)) {
     return (
       <Notice
         title="Pemesanan meja belum aktif"
-        message="Toko ini belum mengaktifkan fitur On the Table. Silakan pesan langsung ke kasir."
+        message="Toko ini belum mengaktifkan fitur On the Table atau masa aktifnya sudah berakhir. Silakan pesan langsung ke kasir."
       />
     )
   }

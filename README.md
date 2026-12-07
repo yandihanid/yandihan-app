@@ -12,7 +12,7 @@ Yandihan Kasir adalah POS multi-tenant untuk warung dan UMKM Indonesia. Pemilik 
 - Kategori produk untuk mengelompokkan menu di link kasir dan On the Table, plus pencarian produk.
 - Warna dasar toko bisa dipilih sendiri dan dipakai di dashboard, link kasir, dan On the Table.
 - Bahan baku, resep multi-bahan, kartu stok, dan stok opname.
-- Add-on On the Table: QR meja, pesan & bayar lewat Xendit, Kitchen Display System, dan biaya layanan Rp1.000 per pesanan.
+- Add-on On the Table: QR meja, pesan & bayar lewat Xendit, Kitchen Display System, dan biaya layanan Rp1.000 per pesanan. Masa aktif 30 hari per pembelian.
 - Laporan dasar untuk FREE dan laporan produk/kasir/metode/tren untuk PRO.
 - PRO Rp78.000 untuk 30 hari atau Rp780.000 untuk 1 tahun melalui Xendit. Add-on On the Table Rp50.000/bulan. Tidak ada recurring otomatis.
 - FREE tetap mendapat transaksi tanpa batas dan satu slot kasir.
@@ -98,8 +98,9 @@ Jalankan migrasi secara manual melalui **Supabase SQL Editor** dalam urutan beri
 25. `supabase/migrations/0025_inventory_fnb.sql`
 26. `supabase/migrations/0026_inventory_fnb_rpc.sql`
 27. `supabase/migrations/0027_inventory_fnb_fix.sql`
+28. `supabase/migrations/0028_on_table_addon_expiry.sql`
 
-`add_loyalty_customers.sql` adalah migrasi lama; perubahan loyalitasnya sudah dicakup secara idempoten oleh baseline dan kebijakan/RPC saat ini. Untuk project baru, jalankan seluruh migrasi bernomor dari `0001` sampai `0027` berurutan. Database yang sudah berjalan sebagian cukup melanjutkan dari nomor terakhir yang berhasil; jangan menjalankan ulang atau mengedit migrasi historis.
+`add_loyalty_customers.sql` adalah migrasi lama; perubahan loyalitasnya sudah dicakup secara idempoten oleh baseline dan kebijakan/RPC saat ini. Untuk project baru, jalankan seluruh migrasi bernomor dari `0001` sampai `0028` berurutan. Database yang sudah berjalan sebagian cukup melanjutkan dari nomor terakhir yang berhasil; jangan menjalankan ulang atau mengedit migrasi historis.
 
 Migrasi `0006` menambah RPC laporan. Seluruh fungsi memakai rentang setengah-terbuka `[from, to)`, grup tanggal WIB, pemeriksaan pemilik toko melalui `auth.uid()`, dan execute grant hanya untuk `authenticated`.
 
@@ -112,6 +113,8 @@ Migrasi `0020_store_logo_and_gmaps_review.sql` menambah tiga kolom pada tabel `s
 Migrasi `0023_product_categories_theme_printer.sql` menambah kolom `products.category`, `stores.theme_color`, `stores.receipt_printer`, dan `transactions.receipt_print_count`, plus fungsi `bump_receipt_print_count()`. Jalankan lewat SQL Editor. Tanpa migrasi ini, halaman yang dipakai kasir dan pelanggan tetap jalan (query-nya punya jalur cadangan), tetapi kategori menu, warna toko, dan cetak struk dari menu Antrean belum aktif.
 
 Migrasi `0024_audit_logs.sql` menambah tabel audit. Migrasi `0025`–`0027` menambah bahan baku, resep, kartu stok, dan stok opname. Halaman **Bahan Baku** menampilkan peringatan sampai ketiga migrasi itu dijalankan; tanpa tabelnya, fitur inventori tidak bisa dipakai, tetapi transaksi kasir yang sudah berjalan tidak terpengaruh.
+
+Migrasi `0028_on_table_addon_expiry.sql` menambah `stores.on_table_until`. Add-on On the Table berlaku 30 hari per pembelian dan perpanjangan menambah 30 hari dari sisa masa aktif. Toko lama yang sudah `on_table_enabled = true` tanpa tanggal tetap aktif tanpa batas (grandfathered). Sebelum migrasi dijalankan, add-on tetap bisa aktif seperti sebelumnya, tetapi masa aktif belum bisa ditegakkan.
 
 - **Logo usaha** diisi di Dashboard → Pengaturan → Logo Usaha (unggah file atau tempel URL). Logo yang sama muncul di struk digital, di kepala layar kasir, dan di halaman pesan meja. File diunggah dikompres di browser dan disimpan sebagai data URL, jadi tidak butuh bucket Storage baru.
 - **Rating Google Maps** diisi di Dashboard → Pengaturan → Rating Google Maps: link rating (harus tautan Google Maps) dan catatan opsional untuk pelanggan, misalnya hadiah setelah memberi rating. Kalau linknya kosong, pop up rating tidak pernah muncul. Kalau linknya terisi, pelanggan yang pesan lewat On the Table dan sudah membayar melihat pop up rating di halaman ringkasan, dan tautannya tetap bisa dibuka dari kartu ringkasan bila pop up ditutup.
@@ -136,7 +139,7 @@ Upload dan penghapusan dilakukan hanya di server menggunakan service-role. Janga
 - Isi `XENDIT_CALLBACK_TOKEN` dengan callback token yang sama seperti di Dashboard Xendit. Tanpa token yang cocok, kedua endpoint menolak request.
 - `/api/payment/verify` adalah jalur cadangan: status dan nominal dibaca langsung dari Xendit, bukan dari body browser.
 - Upgrade PRO menambah 30/365 hari dari tanggal yang lebih akhir antara sekarang dan akhir langganan aktif. Pembayaran tidak dibuat recurring otomatis.
-- Add-on On the Table membuat invoice terpisah dan mengaktifkan fitur setelah invoice lunas.
+- Add-on On the Table membuat invoice terpisah, mengaktifkan fitur setelah invoice lunas, dan memberi masa aktif 30 hari. Membeli lagi sebelum habis menambah 30 hari dari sisa masa aktif.
 
 Uji mode test terlebih dahulu: success, pending, expire/cancel, verifikasi manual, replay callback, dan callback dengan token salah. Jangan mengubah tier langsung dari payload callback; aplikasi mengambil order dari `subscription_orders`, memeriksa nominal, lalu memakai RPC yang idempoten.
 
@@ -176,6 +179,7 @@ Gunakan dua akun pemilik dengan dua toko berbeda:
 - Offline-kan perangkat kasir, antrekan transaksi + bukti, kembali online, lalu periksa sinkronisasi dan Cache Storage tidak menyimpan URL token/API/struk.
 - Uji Xendit mode test: invoice langganan, invoice meja, verifikasi manual, replay callback, callback bertoken salah, dan callback disbursement.
 - Pastikan `on_table_enabled` tidak bisa dinyalakan lewat PATCH `/api/settings/store`; hanya invoice add-on yang lunas yang boleh mengaktifkannya.
+- Uji masa aktif add-on: tanggal yang sudah lewat menutup halaman meja, pembelian baru mengisi 30 hari, dan perpanjangan menambah dari sisa masa aktif.
 - Verifikasi signup, login, reset password, dan SMTP menggunakan domain deployment.
 
 ## Troubleshooting

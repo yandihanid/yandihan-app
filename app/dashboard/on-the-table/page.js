@@ -68,6 +68,21 @@ export default async function OnTheTablePage() {
 
   return (
     <div className="animate-fade-in">
+      {store.on_table_until && (
+        <p style={{ margin: '0 0 1rem', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+          Add-on On the Table aktif sampai{' '}
+          <strong>
+            {new Date(store.on_table_until).toLocaleDateString('id-ID', {
+              timeZone: 'Asia/Jakarta',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            })}
+          </strong>
+          .
+        </p>
+      )}
+
       <StorePayoutCard
         storeId={store.id}
         payout={payout}
