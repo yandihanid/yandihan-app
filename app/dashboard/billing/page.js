@@ -81,6 +81,7 @@ export default async function BillingPage() {
         subscriptionTier={tier}
         subscriptionEndDate={store.subscription_end_date}
         onTableEnabled={hasOnTableFeature(store)}
+        onTableUntil={store.on_table_until || null}
       />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '1.25rem' }}>

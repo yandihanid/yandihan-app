@@ -77,6 +77,7 @@ export default function UpgradeBanner({
   subscriptionTier,
   subscriptionEndDate,
   onTableEnabled = false,
+  onTableUntil = null,
 }) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
@@ -225,20 +226,47 @@ export default function UpgradeBanner({
   // === PRO tier: show expiry info instead ===
   if (subscriptionTier !== 'FREE') {
     const addonControl = onTableEnabled ? (
-      <span style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '0.35rem',
-        backgroundColor: '#dcfce7',
-        color: '#15803d',
-        border: '1px solid #86efac',
-        padding: '0.4rem 0.9rem',
-        borderRadius: '99px',
-        fontWeight: '700',
-        fontSize: '0.8rem'
-      }}>
-        ✓ On the Table aktif
-      </span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <span style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '0.35rem',
+          backgroundColor: '#dcfce7',
+          color: '#15803d',
+          border: '1px solid #86efac',
+          padding: '0.4rem 0.9rem',
+          borderRadius: '99px',
+          fontWeight: '700',
+          fontSize: '0.8rem'
+        }}>
+          ✓ On the Table aktif
+          {onTableUntil
+            ? ` s/d ${new Date(onTableUntil).toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })}`
+            : ''}
+        </span>
+        {onTableUntil && (
+          <button
+            onClick={() => handleUpgrade('on_table_addon')}
+            disabled={loading}
+            style={{
+              backgroundColor: '#7c3aed',
+              color: 'white',
+              border: 'none',
+              padding: '0.5rem 1rem',
+              borderRadius: '99px',
+              fontWeight: '700',
+              cursor: 'pointer',
+              fontSize: '0.85rem'
+            }}
+          >
+            {loading ? '...' : 'Perpanjang +30 hari (+Rp 50.000)'}
+          </button>
+        )}
+      </div>
     ) : (
       <button
         onClick={() => handleUpgrade('on_table_addon')}
