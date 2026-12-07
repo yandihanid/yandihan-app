@@ -237,26 +237,58 @@ export async function POST(req) {
   // pelanggan masuk ke saldo platform, lalu dibagikan ke toko lewat
   // pencairan (disbursement) -- lihat lib/storePayout.js.
 
-  const xenditRes = await createXenditInvoice({
-    externalId,
-    amount,
-    description: `Pesanan Meja ${table} - ${store.name}`,
-    customerName: store.name,
-    items: [
-      ...snapshot.map((item) => ({
-        name: item.name,
-        quantity: item.qty,
-        price: item.price,
-      })),
-      ...(serviceFee > 0
-        ? [{ name: 'Biaya layanan pemesanan', quantity: 1, price: serviceFee }]
-        : []),
-    ],
-    successRedirectUrl: `${baseUrl}/t/${storeId}/${table}?payment=success&order=${order.id}`,
-    failureRedirectUrl: `${baseUrl}/t/${storeId}/${table}?payment=failed&order=${order.id}`,
-  })
+  // Rincian invoice harus menjumlah ke `amount`. Sub-produk/tambahan punya
+  // harga sendiri, jadi ikut ditampilkan; kalau tidak, pelanggan melihat total
+  // lebih besar daripada jumlah baris yang tercantum.
+  const invoiceItems = []
+  for (const item of snapshot) {
+    invoiceItems.push({ name: item.name, quantity: item.qty, price: item.price })
+    for (const sub of item.subs) {
+      invoiceItems.push({
+        name: `Tambahan: ${sub.name}`,
+        quantity: sub.qty,
+        price: sub.price,
+      })
+    }
+  }
+  if (serviceFee > 0) {
+    invoiceItems.push({ name: 'Biaya layanan pemesanan', quantity: 1, price: serviceFee })
+  }
 
-  const xenditData = await xenditRes.json()
+  let xenditRes
+  try {
+    xenditRes = await createXenditInvoice({
+      externalId,
+      amount,
+      description: `Pesanan Meja ${table} - ${store.name}`,
+      customerName: store.name,
+      items: invoiceItems,
+      successRedirectUrl: `${baseUrl}/t/${storeId}/${table}?payment=success&order=${order.id}`,
+      failureRedirectUrl: `${baseUrl}/t/${storeId}/${table}?payment=failed&order=${order.id}`,
+    })
+  } catch (error) {
+    await supabase
+      .from('table_orders')
+      .update({
+        status: 'failed',
+        failure_reason: 'gateway_error',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', order.id)
+
+    console.error('Gagal menghubungi Xendit untuk pesanan meja', {
+      orderId: order.id,
+      message: error?.message,
+    })
+    return NextResponse.json(
+      { error: 'Gagal menghubungi pembayaran. Coba lagi.' },
+      { status: 502, headers: NO_STORE }
+    )
+  }
+
+  // Respons proxy yang bukan JSON tidak boleh membuat baris pesanan tertinggal
+  // pending tanpa invoice.
+  const xenditData = await xenditRes.json().catch(() => null)
 
   if (!xenditRes.ok || !xenditData?.id) {
     await supabase

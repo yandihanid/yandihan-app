@@ -97,10 +97,10 @@ export async function updateStore(formData) {
   const { user, error: authErr } = await requireUser()
   if (authErr) return { error: authErr }
 
-  // unique_code wajib terisi (NOT NULL di produksi) dan unik (index unik),
-  // dipakai bot Telegram (/start KODE_TOKO) untuk menemukan toko. Id toko baru
-  // dihasilkan PostgreSQL saat INSERT, jadi kode tidak bisa diturunkan dari id
-  // di sisi app; buat sendiri dan coba kembali kalau tabrakan unik.
+  // unique_code wajib terisi (NOT NULL di produksi) dan unik (index unik).
+  // Id toko baru dihasilkan PostgreSQL saat INSERT, jadi kode tidak bisa
+  // diturunkan dari id di sisi app; buat sendiri dan coba kembali kalau
+  // tabrakan unik.
   let insertErr
   for (let attempt = 0; attempt < 5; attempt++) {
     const { error } = await supabase.from('stores').insert({
@@ -142,10 +142,10 @@ function generateCashierToken() {
 }
 
 /**
- * Kode toko pendek (8 karakter heksadesimal huruf besar) untuk bot Telegram
- * (/start KODE_TOKO). 4 byte acak = 8 karakter heksa, sama panjang dengan kode
- * yang di-backfill migrasi 0001 untuk baris lama. Dibuat di aplikasi karena id
- * toko baru dihasilkan PostgreSQL saat INSERT.
+ * Kode toko pendek (8 karakter heksadesimal huruf besar). 4 byte acak = 8
+ * karakter heksa, sama panjang dengan kode yang di-backfill migrasi 0001 untuk
+ * baris lama. Dibuat di aplikasi karena id toko baru dihasilkan PostgreSQL saat
+ * INSERT.
  */
 function generateStoreCode() {
   return randomBytes(4).toString('hex').toUpperCase()

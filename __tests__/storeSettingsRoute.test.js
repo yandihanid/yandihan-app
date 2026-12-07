@@ -42,6 +42,17 @@ describe('store settings route', () => {
     expect(createClient).not.toHaveBeenCalled()
   })
 
+  it('does not allow on_table_enabled to be activated from settings', async () => {
+    const response = await PATCH(request({
+      storeId: 'store-1',
+      on_table_enabled: true,
+    }))
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: 'Tidak ada perubahan valid' })
+    expect(createClient).not.toHaveBeenCalled()
+  })
+
   it('persists only supported boolean settings', async () => {
     const query = {}
     query.update = vi.fn(() => query)

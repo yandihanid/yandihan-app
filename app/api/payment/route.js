@@ -62,25 +62,43 @@ export async function POST(req) {
 
     // Buat invoice Xendit
     const baseUrl = resolveBaseUrl(req)
-    const xenditRes = await createXenditInvoice({
-      externalId: orderId,
-      amount: grossAmount,
-      description: planItemName,
-      customerEmail: user.email,
-      customerName: store.name,
-      items: [
-        {
-          name: planItemName,
-          quantity: 1,
-          price: grossAmount,
-          category: 'Software',
-        },
-      ],
-      successRedirectUrl: `${baseUrl}/dashboard/billing?payment=success`,
-      failureRedirectUrl: `${baseUrl}/dashboard/billing?payment=failed`,
-    })
+    let xenditRes
+    try {
+      xenditRes = await createXenditInvoice({
+        externalId: orderId,
+        amount: grossAmount,
+        description: planItemName,
+        customerEmail: user.email,
+        customerName: store.name,
+        items: [
+          {
+            name: planItemName,
+            quantity: 1,
+            price: grossAmount,
+            category: 'Software',
+          },
+        ],
+        successRedirectUrl: `${baseUrl}/dashboard/billing?payment=success`,
+        failureRedirectUrl: `${baseUrl}/dashboard/billing?payment=failed`,
+      })
+    } catch (error) {
+      console.error('Gagal menghubungi Xendit', {
+        orderId,
+        message: error?.message,
+      })
+      await service
+        .from('subscription_orders')
+        .update({ status: 'gateway_error', updated_at: new Date().toISOString() })
+        .eq('order_id', orderId)
+      return NextResponse.json(
+        { error: 'Gagal menghubungi gateway pembayaran. Coba lagi.' },
+        { status: 502 }
+      )
+    }
 
-    const xenditData = await xenditRes.json()
+    // Jangan sampai respons HTML/teks dari proxy membuat route melempar error
+    // dan meninggalkan order berstatus pending selamanya.
+    const xenditData = await xenditRes.json().catch(() => null)
 
     // Xendit mengembalikan `error_code` (bukan `code`). Dulu field yang dibaca
     // salah, sehingga penyebab kegagalan tidak pernah muncul di log/UI.

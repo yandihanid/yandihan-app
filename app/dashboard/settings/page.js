@@ -1,6 +1,6 @@
 import { createClient } from '@/utils/supabase/server'
 import { verifySession, getMyStore } from '@/lib/dal'
-import { isPro, maxCashiers, hasOnTableFeature } from '@/lib/plan'
+import { isPro, maxCashiers } from '@/lib/plan'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
 import AccountSettingsForm from './AccountSettingsForm'
@@ -43,13 +43,6 @@ const TOGGLES = [
     title: 'Mode antrean F&B',
     description:
       'Transaksi mendapat nomor antrean harian WIB. Link kasir menampilkan menu Belum selesai dan Selesai.',
-    fallback: false,
-  },
-  {
-    field: 'on_table_enabled',
-    title: 'Fitur On the Table',
-    description:
-      'Pelanggan scan QR meja, memesan, dan membayar via Xendit. Membutuhkan add-on PRO.',
     fallback: false,
   },
 ]
@@ -100,9 +93,7 @@ export default async function SettingsPage() {
             menyimpan" untuk setiap pengguna baru (temuan D5). */}
         {store ? (
           <div className="settings-toggles">
-            {TOGGLES.filter(
-              (t) => t.field !== 'on_table_enabled' || hasOnTableFeature(store)
-            ).map(({ field, title, description, fallback }) => (
+            {TOGGLES.map(({ field, title, description, fallback }) => (
               <SettingToggle
                 key={field}
                 storeId={store.id}

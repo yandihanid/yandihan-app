@@ -1,6 +1,6 @@
 # Yandihan Kasir
 
-Yandihan Kasir adalah POS multi-tenant untuk warung dan UMKM Indonesia. Pemilik mengelola toko, produk, stok, kasir, pelanggan, langganan, dan laporan dari dashboard. Kasir mencatat transaksi melalui tautan web bertoken atau bot Telegram tanpa akun Supabase.
+Yandihan Kasir adalah POS multi-tenant untuk warung dan UMKM Indonesia. Pemilik mengelola toko, produk, stok, kasir, pelanggan, langganan, dan laporan dari dashboard. Kasir mencatat transaksi melalui tautan web bertoken tanpa akun Supabase.
 
 ## Fitur utama
 
@@ -11,25 +11,26 @@ Yandihan Kasir adalah POS multi-tenant untuk warung dan UMKM Indonesia. Pemilik 
 - Realtime dashboard, loyalitas pelanggan untuk PRO aktif, serta antrean F&B harian.
 - Kategori produk untuk mengelompokkan menu di link kasir dan On the Table, plus pencarian produk.
 - Warna dasar toko bisa dipilih sendiri dan dipakai di dashboard, link kasir, dan On the Table.
+- Bahan baku, resep multi-bahan, kartu stok, dan stok opname.
+- Add-on On the Table: QR meja, pesan & bayar lewat Xendit, Kitchen Display System, dan biaya layanan Rp1.000 per pesanan.
 - Laporan dasar untuk FREE dan laporan produk/kasir/metode/tren untuk PRO.
-- Pembelian PRO Rp78.000 untuk 30 hari melalui Midtrans Snap. Tidak ada recurring otomatis.
-- FREE tetap mendapat transaksi tanpa batas dan satu slot kasir total (web atau Telegram).
+- PRO Rp78.000 untuk 30 hari atau Rp780.000 untuk 1 tahun melalui Xendit. Add-on On the Table Rp50.000/bulan. Tidak ada recurring otomatis.
+- FREE tetap mendapat transaksi tanpa batas dan satu slot kasir.
 
 ## Arsitektur singkat
 
 - Next.js 16 App Router + React 19 untuk UI, Server Actions, dan Route Handlers.
 - Supabase Auth, PostgreSQL, RLS, Realtime, dan Storage.
-- `submit_transaction()` menjadi sumber kebenaran harga, stok, diskon, status, dan idempotensi untuk web maupun Telegram.
+- `submit_transaction()` menjadi sumber kebenaran harga, stok, diskon, status, dan idempotensi.
 - Kasir web memakai token di path `/c/<token>` dan device binding; dashboard pemilik memakai sesi Supabase.
-- Midtrans webhook memverifikasi signature dan memakai order DB yang replay-safe.
+- Xendit menangani invoice langganan, pembayaran meja, callback, dan pencairan ke rekening toko.
 - Laporan diagregasi di PostgreSQL agar tidak terpotong batas baris PostgREST.
 
 ## Prasyarat
 
 - Node.js 22 dan npm.
 - Project Supabase.
-- Akun Midtrans bila fitur upgrade digunakan.
-- Bot Telegram bila kanal kasir Telegram digunakan.
+- Akun Xendit bila fitur langganan atau pembayaran On the Table digunakan.
 
 ## Setup lokal
 
@@ -56,14 +57,15 @@ npm run build
 | `NEXT_PUBLIC_SUPABASE_URL` | Publik | URL project Supabase. |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Publik | Anon key browser; keamanan data tetap bergantung pada RLS. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Rahasia/server | Jalur kasir, webhook, upload, dan RPC server; melewati RLS. |
-| `MIDTRANS_SERVER_KEY` | Rahasia/server | Basic auth API Snap/status dan verifikasi webhook. |
-| `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` | Publik | Atribut client key Snap.js di browser. |
-| `MIDTRANS_IS_PRODUCTION` | Server | `true` memakai API dan Snap produksi; nilai lain memakai sandbox. |
-| `TELEGRAM_BOT_TOKEN` | Rahasia/server | Token bot dari BotFather. |
-| `TELEGRAM_WEBHOOK_SECRET` | Rahasia/server | Secret acak 32+ karakter untuk autentikasi update Telegram. |
+| `XENDIT_SECRET_KEY` | Rahasia/server | Basic auth API invoice dan disbursement Xendit. Awalan `xnd_development_` = test, `xnd_production_` = live. |
+| `XENDIT_CALLBACK_TOKEN` | Rahasia/server | Token callback dari Dashboard Xendit. Dipakai untuk memverifikasi header `x-callback-token`. |
+| `XENDIT_IS_PRODUCTION` | Server | `true` memakai tampilan invoice produksi; nilai lain untuk pengujian. |
+| `PAYOUT_FEE_PERCENT` | Server | Potongan platform bawaan (persen) untuk pencairan toko. Bisa ditimpa per toko. |
+| `PLATFORM_ADMIN_USER_IDS` | Rahasia/server | Daftar id pengguna Supabase yang boleh membuka halaman pencairan platform, dipisah koma. |
 | `NEXT_PUBLIC_SITE_URL` | Publik | Origin canonical dan basis tautan struk, mis. `https://kasir.example.com`. |
+| `NEXT_PUBLIC_APP_URL` | Publik | Cadangan lama untuk origin; tidak dipakai bila `NEXT_PUBLIC_SITE_URL` terisi. |
 
-Jangan commit `.env.local`. Jangan pernah memakai service-role key, Midtrans server key, atau secret Telegram dengan prefix `NEXT_PUBLIC_`.
+Jangan commit `.env.local`. Jangan pernah memakai service-role key, Xendit secret key, atau callback token dengan prefix `NEXT_PUBLIC_`.
 
 ## Database Supabase
 
@@ -113,7 +115,7 @@ Migrasi `0024_audit_logs.sql` menambah tabel audit. Migrasi `0025`–`0027` mena
 
 - **Logo usaha** diisi di Dashboard → Pengaturan → Logo Usaha (unggah file atau tempel URL). Logo yang sama muncul di struk digital, di kepala layar kasir, dan di halaman pesan meja. File diunggah dikompres di browser dan disimpan sebagai data URL, jadi tidak butuh bucket Storage baru.
 - **Rating Google Maps** diisi di Dashboard → Pengaturan → Rating Google Maps: link rating (harus tautan Google Maps) dan catatan opsional untuk pelanggan, misalnya hadiah setelah memberi rating. Kalau linknya kosong, pop up rating tidak pernah muncul. Kalau linknya terisi, pelanggan yang pesan lewat On the Table dan sudah membayar melihat pop up rating di halaman ringkasan, dan tautannya tetap bisa dibuka dari kartu ringkasan bila pop up ditutup.
-- **Kategori produk** diisi di Dashboard → Gudang Produk. Kategori bebas (Makanan, Minuman, Snack, ...) dan mengelompokkan menu di link kasir maupun di halaman pesan meja. Produk tanpa kategori tetap tampil, dikelompokkan di bawah "Umum". Klasifikasi produk utama / sub-produk dihapus: semua produk boleh langsung dijual.
+- **Kategori produk** diisi di Dashboard → Gudang Produk. Kategori bebas (Makanan, Minuman, Snack, ...) dan mengelompokkan menu di link kasir maupun di halaman pesan meja. Produk tanpa kategori tetap tampil, dikelompokkan di bawah "Umum". Produk juga bisa ditandai sebagai sub-produk/tambahan; sub-produk tidak dijual sendiri, hanya muncul sebagai pilihan tambahan dari produk utama.
 - **Warna toko** diisi di Dashboard → Pengaturan → Warna Toko. Nilai ini dipakai di dashboard, link kasir, dan halaman pesan meja. Daftar warnanya ada di `lib/storeTheme.js`.
 - **Lebar kertas struk** diisi di Dashboard → Pengaturan → Cetak Struk (58 mm atau 80 mm). Struk memakai ukuran `@page` sesuai pilihan itu, jadi printer 58 mm tidak lagi perlu dikecilkan 50% di dialog cetak browser -- yang membuat tulisannya buram.
 - **Cetak struk dari menu Antrean**: kasir menekan "Cetak struk" pada tiket (baik pesanan On the Table maupun transaksi langsung). Server yang menentukan label "COPY": pesanan On the Table belum pernah dicetak jadi cetakan pertama masih struk asli, sedangkan transaksi langsung sudah memberi struk asli ke pembeli begitu transaksinya berhasil sehingga cetakannya selalu "COPY".
@@ -125,29 +127,24 @@ Buat bucket Supabase Storage bernama `receipts`. Implementasi saat ini menyimpan
 
 Upload dan penghapusan dilakukan hanya di server menggunakan service-role. Jangan buat policy upload anonim. Batasi tipe/ukuran bucket bila tersedia; aplikasi sendiri membatasi bukti web maksimal 6 MB. Gunakan nama path per toko dan atur lifecycle/retensi sesuai kebijakan usaha karena bukti dapat memuat data sensitif.
 
-## Telegram
+## Xendit
 
-1. Buat bot lewat BotFather dan isi `TELEGRAM_BOT_TOKEN`.
-2. Buat `TELEGRAM_WEBHOOK_SECRET` acak, panjang minimal 32 karakter.
-3. Setelah deploy HTTPS, daftarkan webhook:
+- Test: gunakan secret key berawalan `xnd_development_` dan `XENDIT_IS_PRODUCTION=false`.
+- Produksi: gunakan secret key berawalan `xnd_production_` dan `XENDIT_IS_PRODUCTION=true`.
+- Atur callback invoice ke `https://<domain>/api/payment/xendit/callback`.
+- Atur callback disbursement ke `https://<domain>/api/payment/xendit/disbursement-callback`.
+- Isi `XENDIT_CALLBACK_TOKEN` dengan callback token yang sama seperti di Dashboard Xendit. Tanpa token yang cocok, kedua endpoint menolak request.
+- `/api/payment/verify` adalah jalur cadangan: status dan nominal dibaca langsung dari Xendit, bukan dari body browser.
+- Upgrade PRO menambah 30/365 hari dari tanggal yang lebih akhir antara sekarang dan akhir langganan aktif. Pembayaran tidak dibuat recurring otomatis.
+- Add-on On the Table membuat invoice terpisah dan mengaktifkan fitur setelah invoice lunas.
 
-```bash
-curl -X POST "https://api.telegram.org/bot<BOT_TOKEN>/setWebhook" \
-  -d "url=https://<domain>/api/telegram/webhook" \
-  -d "secret_token=<TELEGRAM_WEBHOOK_SECRET>"
-```
+Uji mode test terlebih dahulu: success, pending, expire/cancel, verifikasi manual, replay callback, dan callback dengan token salah. Jangan mengubah tier langsung dari payload callback; aplikasi mengambil order dari `subscription_orders`, memeriksa nominal, lalu memakai RPC yang idempoten.
 
-Endpoint fail-closed: webhook ditolak bila secret kosong atau header Telegram tidak cocok. Kasir menghubungkan bot dengan `/start KODE_TOKO`, lalu mengirim baris kuantitas + nama produk. Foto dengan caption transaksi diproses sebagai QRIS/Transfer.
+## Pencairan toko
 
-## Midtrans
+Pendapatan On the Table masuk ke saldo akun Xendit platform. Pemilik mengisi rekening di Dashboard → On the Table, lalu pengelola platform mencairkan lewat `/dashboard/pencairan`. Halaman itu hanya bisa dibuka oleh pengguna yang id Supabase-nya terdaftar di `PLATFORM_ADMIN_USER_IDS`. Kalau variabel itu kosong, tidak ada yang bisa membuka halaman pencairan.
 
-- Sandbox: `MIDTRANS_IS_PRODUCTION=false`, gunakan server/client key sandbox.
-- Produksi: `MIDTRANS_IS_PRODUCTION=true`, gunakan server/client key produksi.
-- Atur **Payment Notification URL** ke `https://<domain>/api/payment/webhook`.
-- URL Snap browser dan endpoint server otomatis mengikuti mode yang sama.
-- Upgrade menambah 30 hari dari tanggal yang lebih akhir antara sekarang dan akhir langganan aktif. Pembayaran tidak dibuat recurring otomatis.
-
-Uji sandbox terlebih dahulu: success, pending, close, expire/cancel, verifikasi manual, dan replay webhook. Jangan mengubah tier langsung dari payload webhook; aplikasi mengambil toko dari `subscription_orders` dan memverifikasi signature serta nominal.
+Setiap pencairan memakai `external_id` unik sebagai kunci idempotensi dan menyalin data rekening ke `store_payouts`, sehingga riwayat lama tetap benar walau rekening toko berubah. Status `submitted` berarti sudah dikirim ke Xendit; `paid` dan `failed` diperbarui oleh callback disbursement.
 
 ## PWA dan offline
 
@@ -161,24 +158,24 @@ Halaman `/c/<token>` memakai network-first dan fallback offline deterministik. M
 2. Jalankan migrasi bernomor sebelum merilis kode yang memanggil RPC baru.
 3. Jalankan `npm ci`, lint, test, dan build. Workflow `.github/workflows/ci.yml` melakukan langkah tersebut pada push/PR.
 4. Deploy ke runtime Node yang mendukung Next.js 16 (CI memakai Node 22).
-5. Konfigurasikan SMTP Supabase Auth, allowed redirect URL, Site URL, Midtrans notification URL, dan Telegram webhook.
+5. Konfigurasikan SMTP Supabase Auth, allowed redirect URL, Site URL, serta callback invoice dan disbursement Xendit.
 6. Pastikan HTTPS aktif; token kasir berada pada path URL dan tidak boleh dikirim melalui referer/log pihak ketiga.
-
-Repository juga memuat konfigurasi Capacitor dan APK statis. Build/deploy web adalah sumber utama; pembaruan wrapper Android harus disinkronkan dan diuji terpisah sebelum APK diganti.
 
 ## Checklist smoke dan keamanan
 
 Gunakan dua akun pemilik dengan dua toko berbeda:
 
 - Pastikan akun A tidak bisa membaca/mengubah toko, produk, transaksi, pelanggan, kasir, order, atau laporan akun B.
-- Buat kasir web dan Telegram; pada FREE pastikan total slot tetap satu, pada PRO boleh lebih dari satu.
+- Buat kasir web; pada FREE pastikan slot tetap satu, pada PRO boleh lebih dari satu.
 - Rotasi token kasir dan pastikan tautan lama tidak berlaku; uji device binding.
 - Buat transaksi multi-item CASH dan QRIS/TF, cek klasifikasi produk utama/sub-produk, stok, subtotal, diskon loyalitas, total, uang/kembalian, struk, dan bukti.
+- Uji bahan baku/resep: produk RECIPE mengurangi bahan baku, stok opname tercatat, dan resep multi-bahan tetap benar.
 - Aktifkan mode F&B, kirim transaksi bersamaan, pastikan nomor antrean unik per hari WIB, lalu uji tab Belum selesai/Selesai dan device binding.
 - Retry transaksi dengan `client_tx_id` sama dan pastikan tidak tercatat dua kali.
 - Uji data laporan di atas 1.000 transaksi, batas 00:00 WIB, filter pembayaran, FREE, PRO aktif, dan PRO kedaluwarsa.
 - Offline-kan perangkat kasir, antrekan transaksi + bukti, kembali online, lalu periksa sinkronisasi dan Cache Storage tidak menyimpan URL token/API/struk.
-- Uji Midtrans sandbox dan webhook replay; uji webhook Telegram dengan secret salah dan benar.
+- Uji Xendit mode test: invoice langganan, invoice meja, verifikasi manual, replay callback, callback bertoken salah, dan callback disbursement.
+- Pastikan `on_table_enabled` tidak bisa dinyalakan lewat PATCH `/api/settings/store`; hanya invoice add-on yang lunas yang boleh mengaktifkannya.
 - Verifikasi signup, login, reset password, dan SMTP menggunakan domain deployment.
 
 ## Troubleshooting
@@ -186,9 +183,10 @@ Gunakan dua akun pemilik dengan dua toko berbeda:
 - **“Fungsi transaksi belum terpasang”**: jalankan migrasi `0008` (setelah `0007`), lalu reload schema cache Supabase bila perlu.
 - **“Migrasi laporan belum terpasang”**: jalankan migrasi `0006`, lalu reload schema cache Supabase bila perlu.
 - **“Migrasi katalog/antrean belum terpasang”**: jalankan migrasi `0007` lalu `0008` setelah `0006`, lalu reload schema cache Supabase bila perlu.
-- **Snap tidak muncul**: cocokkan client/server key dengan `MIDTRANS_IS_PRODUCTION`, periksa CSP dan console browser.
-- **Webhook Midtrans 401**: server key/mode tidak cocok atau signature berubah.
-- **Telegram selalu 401**: daftarkan ulang webhook dengan nilai `secret_token` yang sama dengan env.
+- **Invoice Xendit tidak muncul**: cocokkan `XENDIT_SECRET_KEY` dengan mode test/live dan periksa log `invoice_failed`/`gateway_error`.
+- **Callback Xendit 401**: `XENDIT_CALLBACK_TOKEN` tidak sama dengan callback token di Dashboard Xendit.
+- **Callback disbursement 500**: update `store_payouts` gagal; Xendit akan mencoba lagi, periksa log server.
+- **Halaman pencairan kosong/tertutup**: pastikan id pengguna ada di `PLATFORM_ADMIN_USER_IDS`.
 - **Upload bukti gagal**: pastikan bucket `receipts` ada, public, dan service-role key benar.
 - **Kasir offline tidak punya data**: perangkat harus berhasil membuka link kasir secara online setidaknya sekali.
 - **Perubahan env publik tidak terlihat**: build dan deploy ulang; variabel `NEXT_PUBLIC_*` dibundel saat build.
