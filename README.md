@@ -116,7 +116,7 @@ Migrasi `0024_audit_logs.sql` menambah tabel audit. Migrasi `0025`–`0027` mena
 
 Migrasi `0028_on_table_addon_expiry.sql` menambah `stores.on_table_until`. Add-on On the Table berlaku 30 hari per pembelian dan perpanjangan menambah 30 hari dari sisa masa aktif. Toko lama yang sudah `on_table_enabled = true` tanpa tanggal tetap aktif tanpa batas (grandfathered). Sebelum migrasi dijalankan, add-on tetap bisa aktif seperti sebelumnya, tetapi masa aktif belum bisa ditegakkan.
 
-- **Logo usaha** diisi di Dashboard → Pengaturan → Logo Usaha (unggah file atau tempel URL). Logo yang sama muncul di struk digital, di kepala layar kasir, dan di halaman pesan meja. File diunggah dikompres di browser dan disimpan sebagai data URL, jadi tidak butuh bucket Storage baru.
+- **Logo usaha** diisi di Dashboard → Pengaturan → Logo Usaha (unggah file atau tempel URL). Logo yang sama muncul di struk digital, di kepala layar kasir, dan di halaman pesan meja. File dikompres di browser lalu diunggah ke bucket publik `store-assets`; URL publiknya yang disimpan di database. Data URL lama tetap bisa ditampilkan.
 - **Rating Google Maps** diisi di Dashboard → Pengaturan → Rating Google Maps: link rating (harus tautan Google Maps) dan catatan opsional untuk pelanggan, misalnya hadiah setelah memberi rating. Kalau linknya kosong, pop up rating tidak pernah muncul. Kalau linknya terisi, pelanggan yang pesan lewat On the Table dan sudah membayar melihat pop up rating di halaman ringkasan, dan tautannya tetap bisa dibuka dari kartu ringkasan bila pop up ditutup.
 - **Kategori produk** diisi di Dashboard → Gudang Produk. Kategori bebas (Makanan, Minuman, Snack, ...) dan mengelompokkan menu di link kasir maupun di halaman pesan meja. Produk tanpa kategori tetap tampil, dikelompokkan di bawah "Umum". Produk juga bisa ditandai sebagai sub-produk/tambahan; sub-produk tidak dijual sendiri, hanya muncul sebagai pilihan tambahan dari produk utama.
 - **Warna toko** diisi di Dashboard → Pengaturan → Warna Toko. Nilai ini dipakai di dashboard, link kasir, dan halaman pesan meja. Daftar warnanya ada di `lib/storeTheme.js`.
@@ -124,7 +124,13 @@ Migrasi `0028_on_table_addon_expiry.sql` menambah `stores.on_table_until`. Add-o
 - **Cetak struk dari menu Antrean**: kasir menekan "Cetak struk" pada tiket (baik pesanan On the Table maupun transaksi langsung). Server yang menentukan label "COPY": pesanan On the Table belum pernah dicetak jadi cetakan pertama masih struk asli, sedangkan transaksi langsung sudah memberi struk asli ke pembeli begitu transaksinya berhasil sehingga cetakannya selalu "COPY".
 - **Halaman bayar** (`/pay/<id pesanan>`) menampilkan logo dan nama usaha dari Dashboard → Pengaturan sebelum mengarahkan pelanggan ke invoice Xendit. Halaman Xendit sendiri menampilkan nama akun platform, bukan nama toko.
 
-## Storage bukti pembayaran
+## Storage
+
+### Aset toko (foto produk dan logo)
+
+Buat bucket Supabase Storage bernama `store-assets` dan set **public**. Foto produk dan logo disimpan di path `<store_id>/products/...` atau `<store_id>/logos/...`. Upload dilakukan lewat `/api/uploads/store-asset` menggunakan service-role setelah kepemilikan toko diverifikasi; browser tidak pernah menerima service-role key. File dibatasi JPG/PNG/WEBP/GIF maksimal 2 MB dan dikompres di browser terlebih dahulu. URL publik yang disimpan di kolom `products.image_url` dan `stores.logo_url`.
+
+### Bukti pembayaran
 
 Buat bucket Supabase Storage bernama `receipts`. Implementasi saat ini menyimpan URL publik melalui `getPublicUrl()`, sehingga bucket harus **public** agar struk/dashboard dapat membuka bukti.
 

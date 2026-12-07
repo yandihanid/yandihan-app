@@ -7,8 +7,8 @@ import Button from '@/components/ui/Button'
 import Field from '@/components/ui/Field'
 import Input from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
-import { MAX_PRODUCT_IMAGE_LENGTH } from '@/lib/catalog'
-import { compressImage, readFileAsDataUrl } from '@/app/c/[token]/imageUtils'
+import { compressImage } from '@/app/c/[token]/imageUtils'
+import { uploadStoreAsset } from '@/lib/storeAssetClient'
 import { addProduct } from './actions'
 import { Image as ImageIcon, X } from 'lucide-react'
 
@@ -21,7 +21,7 @@ import { Image as ImageIcon, X } from 'lucide-react'
  * untuk membersihkannya -- tanpa setState di dalam effect, yang ditolak
  * aturan react-hooks/set-state-in-effect karena memicu cascading render.
  */
-function ProductImageField({ disabled }) {
+function ProductImageField({ storeId, disabled }) {
   const toast = useToast()
   const fileInputRef = useRef(null)
   const [imagePreview, setImagePreview] = useState(null)
@@ -38,16 +38,12 @@ function ProductImageField({ disabled }) {
     try {
       setCompressing(true)
       const compressed = await compressImage(file)
-      const dataUrl = await readFileAsDataUrl(compressed)
-      if (dataUrl.length > MAX_PRODUCT_IMAGE_LENGTH) {
-        toast.error('Foto masih terlalu besar setelah dikompres. Pakai foto lain atau perkecil ukurannya.')
-        setImagePreview(null)
-        if (fileInputRef.current) fileInputRef.current.value = ''
-        return
-      }
-      setImagePreview(dataUrl)
-    } catch {
-      toast.error('Gagal memproses gambar.')
+      const url = await uploadStoreAsset(compressed, { storeId, kind: 'product' })
+      setImagePreview(url)
+    } catch (error) {
+      toast.error(error?.message || 'Gagal memproses gambar.')
+      setImagePreview(null)
+      if (fileInputRef.current) fileInputRef.current.value = ''
     } finally {
       setCompressing(false)
     }
@@ -74,7 +70,7 @@ function ProductImageField({ disabled }) {
           disabled={disabled || compressing}
           style={{ fontSize: '0.875rem' }}
         />
-        {compressing && <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Mengompres foto...</span>}
+        {compressing && <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Mengompres &amp; mengunggah foto...</span>}
         {imagePreview && (
           <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
             <img
@@ -204,7 +200,7 @@ export default function ProductForm({ storeId, categories = [] }) {
         {/* key memakai id produk yang baru dibuat: setiap produk yang
             tersimpan me-mount ulang komponen ini, jadi pratinjau foto ikut
             terbersihkan tanpa setState di dalam effect. */}
-        <ProductImageField key={state?.id || 'new'} disabled={pending} />
+        <ProductImageField key={state?.id || 'new'} storeId={storeId} disabled={pending} />
 
         <Button type="submit" disabled={pending}>
           {pending ? 'Menyimpan…' : 'Tambah Produk'}

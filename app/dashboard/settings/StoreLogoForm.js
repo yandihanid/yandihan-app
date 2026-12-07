@@ -6,7 +6,8 @@ import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
 import Field from '@/components/ui/Field'
 import Input from '@/components/ui/Input'
-import { compressImage, readFileAsDataUrl } from '@/app/c/[token]/imageUtils'
+import { compressImage } from '@/app/c/[token]/imageUtils'
+import { uploadStoreAsset } from '@/lib/storeAssetClient'
 import { updateStoreLogo } from './actions'
 
 /**
@@ -15,9 +16,9 @@ import { updateStoreLogo } from './actions'
  * Dua sumber logo diterima:
  *
  *   1. Upload file -- dikompres di browser (sisi terpanjang 800px, JPEG 0.7)
- *      lalu dikirim sebagai data URL. File asli dari kamera HP bisa 3-8 MB;
- *      kalau dikirim apa adanya, database jadi berat dan halaman struk (yang
- *      publik dan bisa diakses siapa saja) ikut memuat file sebesar itu.
+ *      lalu diunggah ke bucket publik `store-assets`. File asli dari kamera
+ *      HP bisa 3-8 MB; kalau dikirim apa adanya, halaman struk yang publik
+ *      ikut memuat file sebesar itu.
  *   2. URL http/https -- untuk pemilik yang sudah meng-host logonya sendiri.
  *
  * Nilai yang disimpan benar-benar dikirim lewat hidden field, bukan lewat
@@ -30,6 +31,7 @@ export default function StoreLogoForm({ store }) {
   const [logoValue, setLogoValue] = useState(store?.logo_url || '')
   const [urlValue, setUrlValue] = useState('')
   const [compressing, setCompressing] = useState(false)
+  const [uploadError, setUploadError] = useState(null)
   const [removed, setRemoved] = useState(false)
 
   const [state, formAction, pending] = useActionState(
@@ -41,18 +43,20 @@ export default function StoreLogoForm({ store }) {
     const file = event.target.files?.[0]
     if (!file) return
     if (!file.type.startsWith('image/')) {
-      setLogoValue('')
+      setUploadError('File harus berupa gambar JPG, PNG, WEBP, atau GIF.')
       return
     }
 
     try {
       setCompressing(true)
+      setUploadError(null)
       const compressed = await compressImage(file)
-      const dataUrl = await readFileAsDataUrl(compressed)
-      setLogoValue(dataUrl)
+      const url = await uploadStoreAsset(compressed, { storeId: store?.id, kind: 'logo' })
+      setLogoValue(url)
       setUrlValue('')
       setRemoved(false)
-    } catch {
+    } catch (error) {
+      setUploadError(error?.message || 'Gagal mengunggah logo.')
       setLogoValue('')
     } finally {
       setCompressing(false)
@@ -63,12 +67,14 @@ export default function StoreLogoForm({ store }) {
     const value = event.target.value
     setUrlValue(value)
     setLogoValue(value)
+    setUploadError(null)
     setRemoved(false)
   }
 
   const handleRemove = () => {
     setLogoValue('')
     setUrlValue('')
+    setUploadError(null)
     setRemoved(true)
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
@@ -76,6 +82,7 @@ export default function StoreLogoForm({ store }) {
   return (
     <form action={formAction} className="settings-form">
       {state?.error && <Alert variant="error">{state.error}</Alert>}
+      {uploadError && <Alert variant="error">{uploadError}</Alert>}
       {state?.success && <Alert variant="success">Logo tersimpan.</Alert>}
 
       <input type="hidden" name="storeId" value={store?.id ?? ''} />
@@ -94,7 +101,7 @@ export default function StoreLogoForm({ store }) {
         </div>
 
         <div className="store-logo-fields">
-          <Field id="store-logo-file" label="Upload Logo" hint="JPG, PNG, WEBP, atau GIF. Maksimal sekitar 300 KB setelah dikompres.">
+          <Field id="store-logo-file" label="Upload Logo" hint="JPG, PNG, WEBP, atau GIF. Maksimal 2 MB setelah dikompres.">
             {(props) => (
               <input
                 {...props}
@@ -140,7 +147,7 @@ export default function StoreLogoForm({ store }) {
             </p>
           )}
           {compressing && (
-            <p className="store-logo-note">Mengompres gambar…</p>
+            <p className="store-logo-note">Mengompres &amp; mengunggah logo…</p>
           )}
         </div>
       </div>
