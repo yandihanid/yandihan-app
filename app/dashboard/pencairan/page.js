@@ -73,7 +73,7 @@ export default async function PencairanPage() {
   return (
     <div className="animate-fade-in flex flex-col gap-4">
       <div>
-        <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Pencairan Dana Toko</h2>
+        <h2 className="dashboard-page-title">Pencairan Dana Toko</h2>
         <p style={{ color: 'var(--text-muted)', margin: 0 }}>
           Semua pembayaran QR meja masuk ke satu akun Xendit platform. Dari sini uang tiap toko
           dikirim ke rekening yang mereka daftarkan, sesuai omzet mereka.

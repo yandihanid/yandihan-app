@@ -248,7 +248,7 @@ export default function OnTheTableManager({ storeId, storeName }) {
     <div className="animate-fade-in flex flex-col gap-4">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h2 style={{ marginBottom: '0.25rem' }}>On the Table</h2>
+          <h2 className="dashboard-page-title" style={{ marginBottom: '0.25rem' }}>On the Table</h2>
           <p style={{ color: 'var(--text-muted)', margin: 0 }}>
             Daftarkan meja, generate QR, lalu cetak untuk ditempel. Pelanggan scan QR untuk memesan dan membayar.
           </p>

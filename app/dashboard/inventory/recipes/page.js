@@ -19,7 +19,7 @@ export default async function RecipesPage() {
   if (!store) {
     return (
       <div className="animate-fade-in flex flex-col gap-4">
-        <h2>Resep Produk</h2>
+        <h2 className="dashboard-page-title">Resep Produk</h2>
         <Alert variant="info" live={false}>
           Buat toko dulu di Pengaturan sebelum mengatur resep.
         </Alert>
@@ -81,7 +81,7 @@ export default async function RecipesPage() {
     <div className="animate-fade-in flex flex-col gap-4">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Resep Produk</h2>
+          <h2 className="dashboard-page-title">Resep Produk</h2>
           <p style={{ color: 'var(--text-muted)' }}>
             Hubungkan produk pada halaman Produk ke bahan baku.
             <br />

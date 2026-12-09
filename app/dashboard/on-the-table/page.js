@@ -18,7 +18,7 @@ export default async function OnTheTablePage() {
     return (
       <div className="animate-fade-in" style={{ padding: '1rem' }}>
         <section className="card" style={{ maxWidth: 640, margin: '2rem auto', textAlign: 'center' }}>
-          <h2 style={{ marginBottom: '0.5rem' }}>Fitur On the Table Terkunci</h2>
+          <h2 className="dashboard-page-title" style={{ marginBottom: '0.5rem' }}>Fitur On the Table Terkunci</h2>
           <p style={{ color: 'var(--text-muted)', lineHeight: 1.6 }}>
             Menu On the Table hanya tersedia sebagai add-on paket PRO. Aktifkan add-on
             sebesar <strong>{formatRupiah(ON_TABLE_ADDON_PRICE_IDR)} / bulan</strong> untuk

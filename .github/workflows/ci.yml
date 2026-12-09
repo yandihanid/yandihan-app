@@ -49,6 +49,29 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test tests/e2e/smoke.test.js tests/e2e/payment-guard.test.js
 
+  e2e-full-config:
+    # Pemeriksaan konfigurasi yang aman: job ini hanya menerbitkan boolean
+    # `enabled`. Nilai secret tidak pernah dicetak atau menjadi output;
+    # yang keluar hanya ada/tidak adanya nilai, supaya variable repo bisa
+    # ter-on lebih dulu tanpa membuat CI gagal sebelum secrets diisi.
+    name: Check e2e-full configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - id: check
+        run: |
+          if [ -n "$NEXT_PUBLIC_SUPABASE_URL" ] && [ -n "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
   e2e-full:
     # Flow penuh owner->kasir, transaksi offline kasir, dan bukti QRIS
     # terhadap Supabase sungguhan (tests/e2e/owner-kasir-flow.test.js,
@@ -59,8 +82,10 @@ jobs:
     #   - WAJIB project Supabase staging sekali pakai, JANGAN produksi.
     #   - Konfirmasi email harus NONAKTIF di project staging.
     #   - Migrasi staging harus sudah versi terbaru (termasuk 0030).
-    # Tanpa variable itu job ini dilewati sepenuhnya.
-    if: ${{ vars.E2E_FULL_ENABLED == 'true' }}
+    # Tanpa variable itu — atau tanpa ketiga secrets — job ini dilewati
+    # sepenuhnya oleh job pemeriksaan di atas.
+    needs: e2e-full-config
+    if: ${{ vars.E2E_FULL_ENABLED == 'true' && needs.e2e-full-config.outputs.enabled == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:

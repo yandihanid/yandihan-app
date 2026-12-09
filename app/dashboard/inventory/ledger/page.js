@@ -58,7 +58,7 @@ export default async function LedgerPage({ searchParams }) {
   if (!store) {
     return (
       <div className="animate-fade-in flex flex-col gap-4">
-        <h2>Kartu Stok / Ledger</h2>
+        <h2 className="dashboard-page-title">Kartu Stok / Ledger</h2>
         <Alert variant="info" live={false}>
           Buat toko dulu di Pengaturan sebelum melihat kartu stok.
         </Alert>
@@ -110,7 +110,7 @@ export default async function LedgerPage({ searchParams }) {
     <div className="animate-fade-in flex flex-col gap-4">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Kartu Stok / Ledger</h2>
+          <h2 className="dashboard-page-title">Kartu Stok / Ledger</h2>
           <p style={{ color: 'var(--text-muted)' }}>
             Riwayat mutasi stok bahan baku: SALE (penjualan), PURCHASE
             (pembelian), WASTE (sisa buang), OPNAME_ADJUSTMENT (koreksi opname),

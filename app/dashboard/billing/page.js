@@ -68,7 +68,7 @@ export default async function BillingPage() {
   return (
     <div className="animate-fade-in flex flex-col gap-5">
       <div>
-        <h2 style={{ fontSize: '1.5rem', fontWeight: '700', marginBottom: '0.25rem' }}>
+        <h2 className="dashboard-page-title" style={{ marginBottom: '0.25rem' }}>
           Langganan &amp; Tagihan
         </h2>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9375rem', margin: 0 }}>

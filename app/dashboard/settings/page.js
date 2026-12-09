@@ -79,10 +79,24 @@ export default async function SettingsPage() {
 
   return (
     <div className="animate-fade-in flex flex-col gap-4">
-      <h2>Pengaturan Toko</h2>
+      <h2 className="dashboard-page-title">Pengaturan Toko</h2>
 
-      <section className="card">
-        <h3>Profil Toko</h3>
+      <nav className="settings-subnav" aria-label="Bagian pengaturan">
+        <a href="#pengaturan-profil">Profil Toko</a>
+        <a href="#pengaturan-akun">Akun</a>
+        <a href="#pengaturan-logo">Logo Usaha</a>
+        <a href="#pengaturan-warna">Warna Toko</a>
+        <a href="#pengaturan-cetak">Cetak Struk</a>
+        <a href="#pengaturan-rating">Rating Google Maps</a>
+        <a href="#pengaturan-kasir">Link &amp; Akun Kasir</a>
+      </nav>
+
+      <section
+        id="pengaturan-profil"
+        className="card settings-section"
+        aria-labelledby="pengaturan-profil-title"
+      >
+        <h3 id="pengaturan-profil-title">Profil Toko</h3>
         {/* userId tidak lagi diturunkan sebagai prop: updateStore membaca
             user dari sesi di server. id pengguna yang datang dari browser
             tidak pernah menjadi dasar kepemilikan. */}
@@ -111,8 +125,12 @@ export default async function SettingsPage() {
         )}
       </section>
 
-      <section className="card">
-        <h3>Akun</h3>
+      <section
+        id="pengaturan-akun"
+        className="card settings-section"
+        aria-labelledby="pengaturan-akun-title"
+      >
+        <h3 id="pengaturan-akun-title">Akun</h3>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginTop: 0 }}>
           Kelola password untuk masuk ke dashboard. Ini berbeda dari akun kasir
           yang dipakai di link toko.
@@ -120,8 +138,12 @@ export default async function SettingsPage() {
         <AccountSettingsForm email={user?.email} />
       </section>
 
-      <section className="card">
-        <h3>Logo Usaha</h3>
+      <section
+        id="pengaturan-logo"
+        className="card settings-section"
+        aria-labelledby="pengaturan-logo-title"
+      >
+        <h3 id="pengaturan-logo-title">Logo Usaha</h3>
         {/* Logo dipakai di struk digital, di kepala layar kasir, dan di
             halaman pesan meja. Semua tempat itu membaca kolom logo_url
             yang sama, jadi cukup diisi sekali di sini. */}
@@ -134,8 +156,12 @@ export default async function SettingsPage() {
         )}
       </section>
 
-      <section className="card">
-        <h3>Warna Toko</h3>
+      <section
+        id="pengaturan-warna"
+        className="card settings-section"
+        aria-labelledby="pengaturan-warna-title"
+      >
+        <h3 id="pengaturan-warna-title">Warna Toko</h3>
         {/* Warna dasar toko dipakai di dashboard, link kasir, dan halaman
             pesan meja. Dulu semuanya biru dan tidak bisa diubah. */}
         {store ? (
@@ -147,8 +173,12 @@ export default async function SettingsPage() {
         )}
       </section>
 
-      <section className="card">
-        <h3>Cetak Struk</h3>
+      <section
+        id="pengaturan-cetak"
+        className="card settings-section"
+        aria-labelledby="pengaturan-cetak-title"
+      >
+        <h3 id="pengaturan-cetak-title">Cetak Struk</h3>
         {/* Lebar kertas printer thermal (58 mm atau 80 mm). Menentukan
             ukuran struk saat dicetak supaya tidak perlu diperkecil lagi
             di dialog cetak browser. */}
@@ -161,8 +191,12 @@ export default async function SettingsPage() {
         )}
       </section>
 
-      <section className="card">
-        <h3>Rating Google Maps</h3>
+      <section
+        id="pengaturan-rating"
+        className="card settings-section"
+        aria-labelledby="pengaturan-rating-title"
+      >
+        <h3 id="pengaturan-rating-title">Rating Google Maps</h3>
         {/* Dipakai di halaman ringkasan/paid On the Table. Link kosong =
             tidak ada pop up rating sama sekali. */}
         {store ? (
@@ -174,8 +208,12 @@ export default async function SettingsPage() {
         )}
       </section>
 
-      <section className="card">
-        <h3>Link & Akun Kasir</h3>
+      <section
+        id="pengaturan-kasir"
+        className="card settings-section"
+        aria-labelledby="pengaturan-kasir-title"
+      >
+        <h3 id="pengaturan-kasir-title">Link & Akun Kasir</h3>
         {store ? (
           <>
             <StoreCashierLink storeId={store.id} token={store.cashier_token} />
@@ -223,7 +261,7 @@ export default async function SettingsPage() {
           </>
         ) : (
           <Alert variant="info" live={false}>
-            Buat toko dulu sebelum menambah akun kasir.
+            Simpan nama toko dulu, setelah itu link kasir dan akun kasir bisa diatur di sini.
           </Alert>
         )}
       </section>

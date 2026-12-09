@@ -19,7 +19,7 @@ export default async function OpnamePage() {
   if (!store) {
     return (
       <div className="animate-fade-in flex flex-col gap-4">
-        <h2>Stok Opname</h2>
+        <h2 className="dashboard-page-title">Stok Opname</h2>
         <Alert variant="info" live={false}>
           Buat toko dulu di Pengaturan sebelum melakukan stok opname.
         </Alert>
@@ -31,7 +31,7 @@ export default async function OpnamePage() {
   if (error) {
     return (
       <div className="animate-fade-in flex flex-col gap-4">
-        <h2>Stok Opname</h2>
+        <h2 className="dashboard-page-title">Stok Opname</h2>
         <Alert variant="error">
           Gagal memuat sesi opname. Pastikan migrasi 0025, 0026, dan 0027 sudah dijalankan.
         </Alert>
@@ -43,7 +43,7 @@ export default async function OpnamePage() {
     <div className="animate-fade-in flex flex-col gap-4">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Stok Opname</h2>
+          <h2 className="dashboard-page-title">Stok Opname</h2>
           <p style={{ color: 'var(--text-muted)' }}>
             Mulai dari draf, hitung stok fisik, ajukan review, lalu setujui.
             Sesi bisa dibatalkan sebelum disetujui.

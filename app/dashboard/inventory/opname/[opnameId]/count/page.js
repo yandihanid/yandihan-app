@@ -21,7 +21,7 @@ export default async function OpnameCountPage({ params }) {
   if (!store) {
     return (
       <div className="animate-fade-in flex flex-col gap-4">
-        <h2>Hitung Fisik</h2>
+        <h2 className="dashboard-page-title">Hitung Fisik</h2>
         <Alert variant="info" live={false}>
           Buat toko dulu di Pengaturan sebelum melakukan stok opname.
         </Alert>
@@ -53,7 +53,7 @@ export default async function OpnameCountPage({ params }) {
   if (opnameRes.error || !opnameRes.data) {
     return (
       <div className="animate-fade-in flex flex-col gap-4">
-        <h2>Hitung Fisik</h2>
+        <h2 className="dashboard-page-title">Hitung Fisik</h2>
         <Alert variant="error">
           Sesi opname tidak ditemukan. {opnameRes.error?.message ?? ''}
         </Alert>
@@ -69,7 +69,7 @@ export default async function OpnameCountPage({ params }) {
   if (opname.status !== 'IN_PROGRESS') {
     return (
       <div className="animate-fade-in flex flex-col gap-4">
-        <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Hitung Fisik (Blind Count)</h2>
+        <h2 className="dashboard-page-title">Hitung Fisik (Blind Count)</h2>
         <Alert variant="info">
           Sesi ini berstatus <strong>{opname.status}</strong> dan tidak bisa dihitung.
           Hanya sesi berstatus IN_PROGRESS yang bisa diisi.
@@ -82,7 +82,7 @@ export default async function OpnameCountPage({ params }) {
   if (items.length === 0) {
     return (
       <div className="animate-fade-in flex flex-col gap-4">
-        <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Hitung Fisik (Blind Count)</h2>
+        <h2 className="dashboard-page-title">Hitung Fisik (Blind Count)</h2>
         <Alert variant="info">Tidak ada item opname untuk dihitung.</Alert>
         <Button href="/dashboard/inventory/opname">Kembali</Button>
       </div>
@@ -91,7 +91,7 @@ export default async function OpnameCountPage({ params }) {
 
   return (
     <div className="animate-fade-in flex flex-col gap-4">
-      <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Hitung Fisik (Blind Count)</h2>
+      <h2 className="dashboard-page-title">Hitung Fisik (Blind Count)</h2>
       <p style={{ color: 'var(--text-muted)' }}>
         Sesi <strong>{opname.status}</strong> · Masukkan stok fisik yang terhitung
         dan sisa buang (rusak/basi/tumpah) per bahan baku.

@@ -920,8 +920,7 @@ export default function CashierForm({
 
       <button
         type="submit"
-        className="btn btn-primary"
-        style={{ width: '100%', minHeight: 'var(--tap-target)', marginTop: 16 }}
+        className="btn btn-primary pos-submit-btn"
         disabled={loading || lines.length === 0}
       >
         {loading ? 'Mengirim...' : `Kirim - ${formatRupiah(total)}`}

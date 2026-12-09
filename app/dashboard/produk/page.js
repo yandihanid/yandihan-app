@@ -154,7 +154,7 @@ export default async function GudangProduk({ searchParams }) {
 
   return (
     <div className="animate-fade-in flex flex-col gap-4">
-      <h2>Produk</h2>
+      <h2 className="dashboard-page-title">Produk</h2>
 
       {needsCategoryMigration && (
         <Alert variant="warning" live={false}>

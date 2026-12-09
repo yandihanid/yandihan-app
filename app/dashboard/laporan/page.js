@@ -187,7 +187,7 @@ export default async function LaporanPage({ searchParams }) {
     <div className="animate-fade-in flex flex-col gap-4">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Laporan Pendapatan</h2>
+          <h2 className="dashboard-page-title">Laporan Pendapatan</h2>
           <p style={{ color: 'var(--text-muted)' }}>{store.name} · Paket {tier}</p>
         </div>
         <FilterPills items={paymentItems} value={filter} label="Filter metode pembayaran" />

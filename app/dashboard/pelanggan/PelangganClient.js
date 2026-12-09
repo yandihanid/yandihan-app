@@ -417,7 +417,7 @@ export default function PelangganClient({ store: initialStore }) {
     return (
       <div style={{ padding: '1.5rem', maxWidth: '640px', margin: '0 auto' }}>
         <section className="card" style={{ padding: '2rem 1.5rem', textAlign: 'center' }}>
-          <h2 style={{ color: 'var(--primary-color)', fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '0.75rem' }}>
+          <h2 className="dashboard-page-title" style={{ color: 'var(--primary-color)', marginBottom: '0.75rem' }}>
             Fitur Pelanggan Terkunci
           </h2>
           <p style={{ color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: '1.25rem' }}>
@@ -476,9 +476,8 @@ export default function PelangganClient({ store: initialStore }) {
   return (
     <div style={{ padding: '1.5rem', maxWidth: '800px', margin: '0 auto' }}>
       <h2
+        className="dashboard-page-title"
         style={{
-          fontWeight: 'bold',
-          fontSize: '1.5rem',
           color: 'var(--primary-color)',
           marginBottom: '1.5rem',
         }}

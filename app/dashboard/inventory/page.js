@@ -28,7 +28,7 @@ export default async function InventoryPage({ searchParams }) {
   if (!store) {
     return (
       <div className="animate-fade-in flex flex-col gap-4">
-        <h2>Bahan Baku</h2>
+        <h2 className="dashboard-page-title">Bahan Baku</h2>
         <Alert variant="info" live={false}>
           Buat toko dulu di Pengaturan sebelum mengelola bahan baku.
         </Alert>
@@ -91,7 +91,7 @@ export default async function InventoryPage({ searchParams }) {
     <div className="animate-fade-in flex flex-col gap-4">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: '600' }}>Bahan Baku</h2>
+          <h2 className="dashboard-page-title">Bahan Baku</h2>
           <p style={{ color: 'var(--text-muted)' }}>{store.name}</p>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
