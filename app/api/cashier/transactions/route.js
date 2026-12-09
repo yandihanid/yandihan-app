@@ -123,7 +123,10 @@ export async function POST(request) {
         return jsonError('Gagal unggah bukti pembayaran. Coba lagi.', 500)
       }
 
-      receiptUrl = supabase.storage.from('receipts').getPublicUrl(receiptPath).data.publicUrl
+      // Bucket receipts PRIVATE (migrasi 0030): yang dikirim ke RPC hanya
+      // PATH objek. URL publik tidak dibuat di sini; tampilan menandatangani
+      // path ini di server (lib/receipts.js) dengan masa berlaku pendek.
+      receiptUrl = receiptPath
     }
 
     const result = await submitTransactionRpc(supabase, {

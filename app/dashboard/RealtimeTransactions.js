@@ -280,10 +280,22 @@ export default function RealtimeTransactions({
                           🏷️ {tx.discount_percent}% OFF
                         </div>
                       )}
+                      {Number(tx.promo_discount || 0) > 0 && (
+                        <div style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: '700', marginTop: '0.15rem' }}>
+                          🎟️ Promo -{formatRupiah(tx.promo_discount)}
+                        </div>
+                      )}
                     </td>
                     <td>
-                      {tx.receipt_url ? (
-                        <a href={tx.receipt_url} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline', color: 'var(--primary-color)' }}>Lihat</a>
+                      {tx.receipt_display_url ? (
+                        <a href={tx.receipt_display_url} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline', color: 'var(--primary-color)' }}>Lihat</a>
+                      ) : tx.receipt_path || tx.receipt_url ? (
+                        // Baris realtime belum sempat ditandatangani server;
+                        // tautan langsung tidak ada karena bucket privat.
+                        // Teks penanda saja — tautan muncul setelah muat ulang.
+                        <span style={{ color: 'var(--text-muted)' }} title="Bukti terunggah. Muat ulang halaman untuk membukanya.">
+                          Terlampir
+                        </span>
                       ) : '-'}
                     </td>
                   </tr>

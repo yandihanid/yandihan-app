@@ -11,9 +11,12 @@ import { SITE_NAME, SUPPORT_EMAIL, supportMailto, LEGAL_ENTITY, PAYMENT_GATEWAY 
  * Beberapa hal yang biasanya tidak ditulis orang tapi saya tulis di sini karena
  * memang begitu keadaannya:
  *
- *   * Berkas bukti pembayaran diunggah ke bucket Storage publik dan URL-nya
- *     dibagikan lewat getPublicUrl() di route transaksi kasir. Siapa pun
- *     yang punya URL-nya bisa membukanya tanpa login. Itu harus disebut.
+ *   * Berkas bukti pembayaran diunggah ke bucket Storage privat; yang
+ *     disimpan di database hanya path objeknya. Tautan tampil dibuat di
+ *     server (signed URL berumur pendek) hanya untuk pemilik dashboard
+ *     yang dimaksud dan halaman struk transaksi itu sendiri. Siapa pun
+ *     yang memegang tautan struk memang bisa melihat bukti transaksinya
+ *     lewat halaman itu — itu harus disebut.
  *   * Alamat IP memang disimpan sementara, sebagai bagian dari kunci kuota
  *     permintaan di tabel rate_limits, dan dihapus otomatis setelah satu jam
  *     (supabase/migrations/0005_rate_limits.sql:63).
@@ -165,12 +168,18 @@ export default function PrivacyPage() {
           </li>
                   </ul>
 
-        <h2>6. Bukti pembayaran bisa dibuka oleh pemegang tautannya</h2>
+        <h2>6. Bukti pembayaran hanya lewat tautan tampil berumur pendek</h2>
         <p>
-          Ini perlu Anda ketahui dengan jelas: berkas bukti pembayaran disimpan di
-          penyimpanan berkas yang dapat diakses lewat tautan langsung, tanpa perlu masuk
-          ke akun. Tautannya panjang dan tidak bisa ditebak, dan tidak diindeks mesin
-          pencari, tetapi siapa pun yang mendapatkan tautan itu bisa membuka gambarnya.
+          Berkas bukti pembayaran disimpan di penyimpanan berkas privat. Alamat
+          berkasnya tidak dapat dibuka publik: tautan tampil dibuat khusus di server
+          dengan masa berlaku pendek, hanya untuk pemilik toko yang melihat
+          dashboardnya dan untuk halaman struk transaksi tersebut. Tautan itu tidak
+          diindeks mesin pencari dan berhenti berlaku setelah kedaluwarsa.
+        </p>
+        <p>
+          Karena tautan tampil struk dibagikan kepada pembeli, siapa pun yang
+          memegang tautan struk suatu transaksi dapat melihat bukti pembayaran
+          transaksi itu selama halaman struknya dibuka.
         </p>
         <p>
           Karena itu, jangan mengunggah dokumen yang berisi data pribadi yang tidak perlu

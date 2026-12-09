@@ -99,8 +99,10 @@ Jalankan migrasi secara manual melalui **Supabase SQL Editor** dalam urutan beri
 26. `supabase/migrations/0026_inventory_fnb_rpc.sql`
 27. `supabase/migrations/0027_inventory_fnb_fix.sql`
 28. `supabase/migrations/0028_on_table_addon_expiry.sql`
+29. `supabase/migrations/0029_sqa_fixes_p1.sql`
+30. `supabase/migrations/0030_receipts_private_promo_columns.sql`
 
-`add_loyalty_customers.sql` adalah migrasi lama; perubahan loyalitasnya sudah dicakup secara idempoten oleh baseline dan kebijakan/RPC saat ini. Untuk project baru, jalankan seluruh migrasi bernomor dari `0001` sampai `0028` berurutan. Database yang sudah berjalan sebagian cukup melanjutkan dari nomor terakhir yang berhasil; jangan menjalankan ulang atau mengedit migrasi historis.
+`add_loyalty_customers.sql` adalah migrasi lama; perubahan loyalitasnya sudah dicakup secara idempoten oleh baseline dan kebijakan/RPC saat ini. Untuk project baru, jalankan seluruh migrasi bernomor dari `0001` sampai `0030` berurutan. Database yang sudah berjalan sebagian cukup melanjutkan dari nomor terakhir yang berhasil; jangan mengedit migrasi historis. Untuk database yang sudah lama berjalan, jalankan ulang `0006_report_rpcs.sql`, `0015_promos.sql`, dan `0027_inventory_fnb_fix.sql` (definisi fungsinya diganti ke versi final), lalu `0029_sqa_fixes_p1.sql`, terakhir `0030_receipts_private_promo_columns.sql` — sebelum deploy kode yang membutuhkannya.
 
 Migrasi `0006` menambah RPC laporan. Seluruh fungsi memakai rentang setengah-terbuka `[from, to)`, grup tanggal WIB, pemeriksaan pemilik toko melalui `auth.uid()`, dan execute grant hanya untuk `authenticated`.
 
@@ -115,6 +117,8 @@ Migrasi `0023_product_categories_theme_printer.sql` menambah kolom `products.cat
 Migrasi `0024_audit_logs.sql` menambah tabel audit. Migrasi `0025`–`0027` menambah bahan baku, resep, kartu stok, dan stok opname. Halaman **Bahan Baku** menampilkan peringatan sampai ketiga migrasi itu dijalankan; tanpa tabelnya, fitur inventori tidak bisa dipakai, tetapi transaksi kasir yang sudah berjalan tidak terpengaruh.
 
 Migrasi `0028_on_table_addon_expiry.sql` menambah `stores.on_table_until`. Add-on On the Table berlaku 30 hari per pembelian dan perpanjangan menambah 30 hari dari sisa masa aktif. Toko lama yang sudah `on_table_enabled = true` tanpa tanggal tetap aktif tanpa batas (grandfathered). Sebelum migrasi dijalankan, add-on tetap bisa aktif seperti sebelumnya, tetapi masa aktif belum bisa ditegakkan.
+
+Migrasi `0029_sqa_fixes_p1.sql` menambah RPC settlement On the Table (`finalize_table_order_settlement`), saldo payout belum terbayar (`get_store_unpaid_balance`), eligibility promo, dan penguat kepemilikan pada `restore_transaction_stock`. Migrasi `0030_receipts_private_promo_columns.sql` menjalankan terakhir: kolom `transactions.receipt_path`/`promo_id`/`promo_discount`, backfill path bukti lama, bucket `receipts` menjadi privat, dan definisi final `submit_transaction` (salinan 0027 yang diperbarui) yang mencatat kolom-kolom itu. Jalankan `0030` hanya setelah `0027` versi promo dan `0029` terpasang, dan sebelum deploy kode batch ini.
 
 - **Logo usaha** diisi di Dashboard → Pengaturan → Logo Usaha (unggah file atau tempel URL). Logo yang sama muncul di struk digital, di kepala layar kasir, dan di halaman pesan meja. File dikompres di browser lalu diunggah ke bucket publik `store-assets`; URL publiknya yang disimpan di database. Data URL lama tetap bisa ditampilkan.
 - **Rating Google Maps** diisi di Dashboard → Pengaturan → Rating Google Maps: link rating (harus tautan Google Maps) dan catatan opsional untuk pelanggan, misalnya hadiah setelah memberi rating. Kalau linknya kosong, pop up rating tidak pernah muncul. Kalau linknya terisi, pelanggan yang pesan lewat On the Table dan sudah membayar melihat pop up rating di halaman ringkasan, dan tautannya tetap bisa dibuka dari kartu ringkasan bila pop up ditutup.
@@ -132,7 +136,7 @@ Buat bucket Supabase Storage bernama `store-assets` dan set **public**. Foto pro
 
 ### Bukti pembayaran
 
-Buat bucket Supabase Storage bernama `receipts`. Implementasi saat ini menyimpan URL publik melalui `getPublicUrl()`, sehingga bucket harus **public** agar struk/dashboard dapat membuka bukti.
+Buat bucket Supabase Storage bernama `receipts` dan set **private** (jangan centang "Public bucket"). Migrasi `0030` juga menjalankan `update storage.buckets set public = false where id = 'receipts'` bila bucket sudah ada. Yang disimpan di database hanya path objek `<store_id>/<uuid>.<ext>` (`transactions.receipt_path`; kolom legacy `receipt_url` diisi path yang sama). Tampilan dashboard pemilik dan halaman struk menandatangani path itu di server dengan signed URL berumur pendek lewat `lib/receipts.js` — URL publik tidak dibuat lagi.
 
 Upload dan penghapusan dilakukan hanya di server menggunakan service-role. Jangan buat policy upload anonim. Batasi tipe/ukuran bucket bila tersedia; aplikasi sendiri membatasi bukti web maksimal 6 MB. Gunakan nama path per toko dan atur lifecycle/retensi sesuai kebijakan usaha karena bukti dapat memuat data sensitif.
 

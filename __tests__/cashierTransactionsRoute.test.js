@@ -165,6 +165,16 @@ describe('cashier transaction route authorization (session-based)', () => {
 
     expect(response.status).toBe(200)
     expect(upload).toHaveBeenCalledOnce()
+    // Bucket receipts privat (migrasi 0030): RPC menerima PATH objek
+    // `<store>/<uuid>.jpg`, bukan URL publik hasil getPublicUrl().
+    expect(submitTransactionRpc).toHaveBeenCalledWith(
+      supabase,
+      expect.objectContaining({
+        receiptUrl: expect.stringMatching(
+          /^store-1\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/,
+        ),
+      }),
+    )
     expect(remove).toHaveBeenCalledWith([
       expect.stringMatching(/^store-1\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/),
     ])

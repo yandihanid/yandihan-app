@@ -28,9 +28,11 @@ jobs:
       - run: npm run build
 
   e2e:
-    # Hanya smoke spec (tests/e2e/smoke.test.js): halaman publik + health,
-    # tanpa backend. Flow penuh owner-kasir butuh Supabase sungguhan dan
-    # SENGAJA tidak dijalankan di sini — env CI hanya placeholder.
+    # Smoke spec + payment guard (tests/e2e/smoke.test.js dan
+    # tests/e2e/payment-guard.test.js): halaman publik + health dan
+    # penolakan POST /api/payment tanpa sesi, tanpa backend pembayaran.
+    # Flow penuh owner-kasir butuh Supabase sungguhan dan SENGAJA tidak
+    # dijalankan di sini — env CI hanya placeholder.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -45,4 +47,32 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test tests/e2e/smoke.test.js
+      - run: npx playwright test tests/e2e/smoke.test.js tests/e2e/payment-guard.test.js
+
+  e2e-full:
+    # Flow penuh owner->kasir dan transaksi offline kasir terhadap
+    # Supabase sungguhan (tests/e2e/owner-kasir-flow.test.js,
+    # tests/e2e/cashier-offline.test.js). Job ini SENGAJA di-gate variable
+    # repo `E2E_FULL_ENABLED=true` + secrets staging, karena tiap run
+    # membuat owner/toko/kasir/produk/transaksi QA baru:
+    #   - WAJIB project Supabase staging sekali pakai, JANGAN produksi.
+    #   - Konfirmasi email harus NONAKTIF di project staging.
+    #   - Migrasi staging harus sudah versi terbaru (termasuk 0030).
+    # Tanpa variable itu job ini dilewati sepenuhnya.
+    if: ${{ vars.E2E_FULL_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/e2e/owner-kasir-flow.test.js tests/e2e/cashier-offline.test.js --project=chromium

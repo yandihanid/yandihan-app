@@ -2,6 +2,7 @@
 // Query harus tetap berupa allowlist kolom agar token kasir, device binding, dan
 // PII pelanggan tidak pernah ikut terbaca atau ter-serialize ke HTML.
 import { createServiceClient } from '@/utils/supabase/service'
+import { createReceiptDisplayUrl } from '@/lib/receipts'
 import { formatDateTimeWib, formatRupiah, shortTxNumber } from '@/lib/format'
 import { normalizeReceiptPrinter } from '@/lib/receiptPrinter'
 import { normalizeTheme } from '@/lib/storeTheme'
@@ -19,6 +20,9 @@ const RECEIPT_FIELDS = `
   product_name,
   payment_method,
   receipt_url,
+  receipt_path,
+  promo_id,
+  promo_discount,
   cash_received,
   change_amount,
   queue_number,
@@ -155,6 +159,26 @@ export default async function ReceiptPage({ params, searchParams }) {
   const subtotal = tx.original_amount ?? tx.amount
   const discountAmount = Math.max(Number(subtotal) - Number(tx.amount), 0)
   const discountPercent = Number(tx.discount_percent ?? 0)
+  // Diskon gabungan dipecah lagi: promo punya baris sendiri di struk
+  // (migrasi 0030). Baris sebelum 0030 tidak punya kolom ini -> 0.
+  const promoDiscount = Number(tx.promo_discount ?? 0)
+  const loyaltyDiscountAmount = Math.max(discountAmount - promoDiscount, 0)
+
+  let promoName = null
+  if (tx.promo_id) {
+    const { data: promo } = await supabase
+      .from('promos')
+      .select('name')
+      .eq('id', tx.promo_id)
+      .maybeSingle()
+    promoName = promo?.name || null
+  }
+
+  // Bucket bukti privat: tautan bukti ditandatangani per tampilan halaman
+  // ini. Siapa pun yang memegang link struk memang sudah bisa melihat
+  // bukti ini sebelumnya lewat URL publik; bedanya sekarang URL-nya tidak
+  // bisa ditebak/diindeks dan kedaluwarsa.
+  const receiptHref = await createReceiptDisplayUrl(supabase, tx)
 
   const printerWidth = normalizeReceiptPrinter(tx.stores?.receipt_printer)
   const sizes = PRINT_SIZES[printerWidth]
@@ -222,12 +246,12 @@ export default async function ReceiptPage({ params, searchParams }) {
             <span>Metode:</span>
             <span>{tx.payment_method}</span>
           </div>
-          {tx.payment_method === 'QRIS/TF' && tx.receipt_url && (
+          {tx.payment_method === 'QRIS/TF' && receiptHref && (
             <div className={styles.row}>
               <span>Bukti TF:</span>
               <a
                 className={styles.proofLink}
-                href={tx.receipt_url}
+                href={receiptHref}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -269,10 +293,16 @@ export default async function ReceiptPage({ params, searchParams }) {
             <span>Subtotal:</span>
             <span>{formatRupiah(subtotal)}</span>
           </div>
-          {(discountPercent > 0 || discountAmount > 0) && (
+          {(discountPercent > 0 || loyaltyDiscountAmount > 0) && (
             <div className={styles.row}>
               <span>Diskon{discountPercent > 0 ? ` (${discountPercent}%)` : ''}:</span>
-              <span>-{formatRupiah(discountAmount)}</span>
+              <span>-{formatRupiah(loyaltyDiscountAmount)}</span>
+            </div>
+          )}
+          {promoDiscount > 0 && (
+            <div className={styles.row}>
+              <span>Promo{promoName ? ` (${promoName})` : ''}:</span>
+              <span>-{formatRupiah(promoDiscount)}</span>
             </div>
           )}
           <div className={`${styles.row} ${styles.total}`}>
@@ -313,7 +343,9 @@ export default async function ReceiptPage({ params, searchParams }) {
             phone: tx.stores?.phone || undefined,
             items,
             subtotal,
-            discount: discountAmount,
+            discount: loyaltyDiscountAmount,
+            promoDiscount,
+            promoName: promoName || undefined,
             total: Number(tx.amount ?? 0),
             paymentMethod: tx.payment_method,
             cashReceived: tx.cash_received != null ? Number(tx.cash_received) : undefined,

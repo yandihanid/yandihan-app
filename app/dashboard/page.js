@@ -1,4 +1,6 @@
 import { createClient } from '@/utils/supabase/server'
+import { createServiceClient } from '@/utils/supabase/service'
+import { receiptDisplayUrls } from '@/lib/receipts'
 import { verifySession, getMyStore, getOnboardingState } from '@/lib/dal'
 import { planTier, hasOnTableFeature } from '@/lib/plan'
 import { wibDayRange, wibRangeFor } from '@/lib/time'
@@ -55,20 +57,35 @@ export default async function Dashboard({ searchParams }) {
   const range = wibRangeFor(timeFilter)
 
   const supabase = await createClient()
-  let query = supabase
-    .from('transactions')
-    // Hanya kolom yang dipakai tabel. `select('*')` ikut mengirim kolom besar
-    // (mis. payload/receipt) yang tidak pernah dirender dan membuat respons
-    // makin berat seiring riwayat transaksi bertambah.
-    .select(
-      'id, created_at, product_name, customer_name, customer_phone, payment_method, amount, discount_percent, receipt_url, status, cashiers(name)'
-    )
-    .eq('store_id', store.id)
-    .order('created_at', { ascending: false })
+  // Hanya kolom yang dipakai tabel. `select('*')` ikut mengirim kolom besar
+  // (mis. payload/receipt) yang tidak pernah dirender dan membuat respons
+  // makin berat seiring riwayat transaksi bertambah.
+  const TRANSACTION_COLUMNS =
+    'id, created_at, product_name, customer_name, customer_phone, payment_method, amount, discount_percent, receipt_url, receipt_path, promo_discount, status, cashiers(name)'
+  const TRANSACTION_COLUMNS_LEGACY =
+    'id, created_at, product_name, customer_name, customer_phone, payment_method, amount, discount_percent, receipt_url, status, cashiers(name)'
 
-  if (filter !== 'ALL') query = query.eq('payment_method', filter)
-  if (range) query = query.gte('created_at', range.start).lt('created_at', range.end)
-  if (timeFilter === 'ALL_TIME') query = query.limit(ALL_TIME_LIST_LIMIT)
+  const buildTransactionQuery = (columns) => {
+    let q = supabase
+      .from('transactions')
+      .select(columns)
+      .eq('store_id', store.id)
+      .order('created_at', { ascending: false })
+    if (filter !== 'ALL') q = q.eq('payment_method', filter)
+    if (range) q = q.gte('created_at', range.start).lt('created_at', range.end)
+    if (timeFilter === 'ALL_TIME') q = q.limit(ALL_TIME_LIST_LIMIT)
+    return q
+  }
+
+  // Migrasi 0030 (receipt_path/promo_discount) belum dijalankan -> ulangi
+  // dengan daftar kolom lama. Tanpa fallback ini dashboard kosong hanya
+  // karena satu kolom belum ada.
+  const loadTransactions = async () => {
+    const current = await buildTransactionQuery(TRANSACTION_COLUMNS)
+    if (!current.error) return current.data || []
+    const legacy = await buildTransactionQuery(TRANSACTION_COLUMNS_LEGACY)
+    return legacy.data || []
+  }
 
   // Total untuk "Semua waktu" dihitung di database, bukan dengan menarik
   // seluruh baris transaksi. RPC ini sudah dipakai halaman laporan dan tetap
@@ -84,13 +101,21 @@ export default async function Dashboard({ searchParams }) {
 
   // Checklist onboarding, daftar transaksi, dan ringkasan tidak saling
   // bergantung, jadi jalankan bersamaan alih-alih menunggu satu per satu.
-  const [onboarding, { data: transactions }, summary] = await Promise.all([
+  const [onboarding, transactionRows, summary] = await Promise.all([
     onboardingPromise,
-    query,
+    loadTransactions(),
     summaryPromise,
   ])
 
-  const transactionList = transactions || []
+  // Bukti pembayaran ada di bucket privat: URL ditandatangani di server
+  // (service client) hanya untuk baris yang query RLS di atas sudah
+  // memfilter kepemilikan tokonya. Baris dari event realtime tidak punya
+  // URL ini — komponen menampilkan penanda "Terlampir" sampai muat ulang.
+  const receiptUrls = await receiptDisplayUrls(createServiceClient(), transactionRows)
+  const transactionList = transactionRows.map((tx) => ({
+    ...tx,
+    receipt_display_url: receiptUrls.get(tx.id) ?? null,
+  }))
   // Refunded tetap tampil di daftar (dengan badge), tapi tidak masuk total.
   const countedList = transactionList.filter((tx) => tx.status !== 'refunded')
   let totalIncome = countedList.reduce((sum, tx) => sum + Number(tx.amount || 0), 0)
