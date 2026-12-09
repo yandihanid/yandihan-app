@@ -6,6 +6,7 @@ import {
   CASHIER_SESSION_COOKIE,
   CASHIER_SESSION_TTL_SECONDS,
   createCashierSession,
+  normalizeDeviceId,
   tokenBucket,
   setSessionCookie,
 } from '@/lib/cashierAuth'
@@ -13,8 +14,11 @@ import { checkRateLimit, tooManyRequests, clientIp } from '@/lib/rateLimit'
 
 const NO_STORE = { 'cache-control': 'private, no-store' }
 
-function jsonError(error, status) {
-  return NextResponse.json({ error }, { status, headers: NO_STORE })
+function jsonError(error, status, code) {
+  return NextResponse.json(
+    code ? { error, code } : { error },
+    { status, headers: NO_STORE }
+  )
 }
 
 export async function POST(req) {
@@ -28,6 +32,15 @@ export async function POST(req) {
   const token = String(body?.token || '').trim()
   const username = normalizeUsername(body?.username)
   const password = String(body?.password || '')
+
+  // Penanda perangkat untuk aturan satu sesi aktif per akun kasir (lihat
+  // createCashierSession). Client lama yang belum mengirim deviceId tetap
+  // dilayani; deviceId yang dikirim tapi rusak ditolak sebagai permintaan
+  // tidak valid.
+  const hasDeviceId =
+    typeof body?.deviceId === 'string' && body.deviceId.trim() !== ''
+  const deviceId = normalizeDeviceId(body?.deviceId)
+  if (hasDeviceId && !deviceId) return jsonError('Permintaan tidak valid.', 400)
 
   if (!token || token.length > 200) return jsonError('Link kasir tidak valid.', 404)
   if (validateUsername(username)) return jsonError('Username atau kata sandi salah.', 401)
@@ -73,10 +86,23 @@ export async function POST(req) {
     return jsonError('Username atau kata sandi salah.', 401)
   }
 
+  // Pemeriksaan "sedang masuk di perangkat lain" hanya terjadi SETELAH kata
+  // sandi terverifikasi di atas, supaya halaman login tidak bisa dipakai
+  // menebak akun mana yang sedang aktif tanpa kredensial yang benar.
   const session = await createCashierSession(supabase, {
     cashierId: cashier.id,
     storeId: store.id,
+    deviceId,
   })
+
+  if (session.conflict) {
+    return jsonError(
+      'Akun kasir ini sedang masuk di perangkat lain. ' +
+        'Keluar (logout) dulu dari perangkat lama, lalu coba masuk lagi di perangkat ini.',
+      409,
+      'session_active_elsewhere'
+    )
+  }
 
   if (!session.token) {
     console.error('Gagal membuat sesi kasir', { cashierId: cashier.id })

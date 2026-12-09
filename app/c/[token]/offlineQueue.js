@@ -19,6 +19,9 @@
  * (`/receipts/<clientTxId>.jpg`). Versi lama memakai dua Date.now() yang
  * berbeda untuk menulis dan menyimpan key-nya, jadi blob-nya tidak pernah bisa
  * ditemukan lagi -- bukti pembayaran offline hilang tanpa jejak.
+ *
+ * Antrean offline KHUSUS layar kasir POS (CashierForm). Dashboard pemilik
+ * dan layar lain tidak memakai antrean ini dan tetap online.
  */
 
 const CACHE_NAME = 'yandihan-receipts'
@@ -111,9 +114,35 @@ export function replaceQueue(token, entries) {
 }
 
 /** Pure queue selectors/transitions. Keeping these independent from storage makes
- * lossless sync behavior explicit and testable. */
+ * lossless sync behavior explicit and testable.
+ *
+ * Keadaan entry:
+ *   - pending       : belum terkirim, ikut sync otomatis saat online.
+ *   - needsReview   : sudah dicoba terkirim tapi DITOLAK server (mis.
+ *                     konflik stok). Entry TIDAK dihapus -- transaksi tetap
+ *                     tersimpan di perangkat sampai kasir meninjau: coba
+ *                     kirim lagi setelah masalahnya diperbaiki, atau hapus
+ *                     dengan sadar. `blocked` dipertahankan sebagai nama
+ *                     lama untuk keadaan ini (antrean lama di localStorage
+ *                     perangkat memakai field itu), `needsReview` adalah
+ *                     nama tampaknya di UI.
+ */
+export function isNeedsReview(entry) {
+  return Boolean(entry?.blocked || entry?.needsReview)
+}
+
+export function partitionQueue(entries) {
+  const pending = []
+  const review = []
+  for (const entry of entries) {
+    if (isNeedsReview(entry)) review.push(entry)
+    else pending.push(entry)
+  }
+  return { pending, review }
+}
+
 export function syncCandidates(entries, { includeBlocked = false } = {}) {
-  return entries.filter((entry) => includeBlocked || !entry.blocked)
+  return entries.filter((entry) => includeBlocked || !isNeedsReview(entry))
 }
 
 export function transitionAfterSync(entries, clientTxId, outcome) {
@@ -129,7 +158,10 @@ export function transitionAfterSync(entries, clientTxId, outcome) {
         ? {
             ...entry,
             blocked: true,
+            needsReview: true,
             syncError: outcome.error || 'Transaksi ditolak server.',
+            syncErrorCode: outcome.code || null,
+            rejectedAt: outcome.rejectedAt ?? Date.now(),
           }
         : entry
     )

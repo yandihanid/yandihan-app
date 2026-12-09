@@ -30,7 +30,9 @@ test('transaksi kasir offline terkirim otomatis setelah online', async ({ page }
   await page.goto('/')
   await expect(page).toHaveTitle(/Yandihan/)
   await page.getByRole('link', { name: 'Mulai Gratis Sekarang' }).click()
-  await expect(page).toHaveURL('/signup')
+  // Timeout panjang: rute pertama di server dev dingin bisa lama dikompilasi
+  // (default 5 dtk terbukti flaky di mesin lokal/CI).
+  await expect(page).toHaveURL('/signup', { timeout: 30_000 })
   await page.fill('input[type="email"]', `owner-offline-${stamp}@example.com`)
   await page.fill('input#password', 'rahasia123')
   await page.fill('input#confirmPassword', 'rahasia123')

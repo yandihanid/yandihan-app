@@ -7,6 +7,7 @@ import { compressImage, dataUrlToFile, readFileAsDataUrl } from './imageUtils'
 import {
   dropReceiptBlob,
   enqueue,
+  partitionQueue,
   readQueue,
   replaceQueue,
   serverQueue,
@@ -113,6 +114,11 @@ export default function CashierForm({
     useCallback(() => readQueue(token), [token]),
     serverQueue
   )
+
+  // Antrean offline punya dua keadaan yang sangat berbeda bagi kasir:
+  // masih menunggu terkirim, dan sudah ditolak server sehingga perlu
+  // ditinjau kasir (mis. konflik stok). Keduanya tidak boleh tercampur.
+  const { pending: pendingEntries, review: reviewEntries } = partitionQueue(queue)
 
   // Semua produk bisa langsung dijual. Klasifikasi produk utama / sub-produk
   // dihapus; yang mengelompokkan menu sekarang kategori (Makanan, Minuman,
@@ -363,7 +369,7 @@ export default function CashierForm({
     if (sent > 0 || rejected > 0) {
       const parts = []
       if (sent > 0) parts.push(`${sent} transaksi offline berhasil dikirim`)
-      if (rejected > 0) parts.push(`${rejected} ditolak server dan perlu diperiksa`)
+      if (rejected > 0) parts.push(`${rejected} ditolak server dan perlu ditinjau`)
       setMessage({ type: rejected > 0 ? 'warning' : 'success', text: `${parts.join(', ')}.` })
       if (sent > 0) router.refresh()
     }
@@ -510,6 +516,21 @@ export default function CashierForm({
     }
   }
 
+  // Ringkasan isi entry antrean ("Kopi x2") untuk daftar offline -- terutama
+  // daftar perlu ditinjau, supaya kasir bisa melihat transaksi mana yang
+  // ditolak dan kenapa tanpa membuka payload mentahnya.
+  function entryItemsLabel(entry) {
+    try {
+      const items = JSON.parse(entry?.items || '[]')
+      if (!Array.isArray(items) || items.length === 0) return ''
+      return items
+        .map((item) => `${byId.get(item.product_id)?.name || 'Produk'} x${item.qty}`)
+        .join(', ')
+    } catch {
+      return ''
+    }
+  }
+
   async function deleteQueuedEntry(entry) {
     const persisted = replaceQueue(
       token,
@@ -576,20 +597,25 @@ export default function CashierForm({
           <span className="pos-dot" aria-hidden="true" />
           {isOnline ? 'Online' : 'Offline - transaksi disimpan di perangkat'}
         </span>
+        {pendingEntries.length > 0 && (
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+            {pendingEntries.length} menunggu terkirim
+          </span>
+        )}
+        {reviewEntries.length > 0 && (
+          <span className="offline-review-chip" role="status">
+            {reviewEntries.length} perlu ditinjau
+          </span>
+        )}
         {queue.length > 0 && (
-          <>
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-              {queue.length} menunggu terkirim
-            </span>
-            <button
-              type="button"
-              className="pos-text-btn"
-              onClick={() => syncQueue({ includeBlocked: true })}
-              disabled={!isOnline || syncing}
-            >
-              {syncing ? 'Mengirim...' : 'Kirim sekarang'}
-            </button>
-          </>
+          <button
+            type="button"
+            className="pos-text-btn"
+            onClick={() => syncQueue({ includeBlocked: true })}
+            disabled={!isOnline || syncing}
+          >
+            {syncing ? 'Mengirim...' : 'Kirim sekarang'}
+          </button>
         )}
       </div>
 
@@ -929,31 +955,97 @@ export default function CashierForm({
       {queue.length > 0 && (
         <div style={{ marginTop: 20 }}>
           <span className="label">Antrean Offline ({queue.length})</span>
-          {queue.map((entry) => (
-            <div key={entry.clientTxId} className="pos-line-head" style={{ fontSize: '0.8125rem' }}>
-              <span className="pos-line-name">
-                {formatDateTimeWib(entry.createdAt)} &middot; {entry.paymentMethod}
-                {entry.receiptKey || entry.receiptDataUrl ? ' (dengan bukti)' : ''}
-                {entry.syncError && (
-                  <>
+
+          {pendingEntries.length > 0 && (
+            <>
+              <p className="offline-queue-sub">Menunggu terkirim ({pendingEntries.length})</p>
+              {pendingEntries.map((entry) => (
+                <div key={entry.clientTxId} className="pos-line-head" style={{ fontSize: '0.8125rem' }}>
+                  <span className="pos-line-name">
+                    {formatDateTimeWib(entry.createdAt)} &middot; {entry.paymentMethod}
+                    {entry.receiptKey || entry.receiptDataUrl ? ' (dengan bukti)' : ''}
+                    {entryItemsLabel(entry) && (
+                      <>
+                        <br />
+                        <span style={{ color: 'var(--text-muted)' }}>{entryItemsLabel(entry)}</span>
+                      </>
+                    )}
                     <br />
-                    <span style={{ color: 'var(--danger)' }}>Ditolak: {entry.syncError}</span>
-                  </>
-                )}
-              </span>
-              <button
-                type="button"
-                className="pos-text-btn"
-                onClick={() => deleteQueuedEntry(entry)}
-                disabled={syncing}
-              >
-                Hapus
-              </button>
+                    <span style={{ color: 'var(--text-muted)' }}>Menunggu sinkronisasi</span>
+                  </span>
+                  <button
+                    type="button"
+                    className="pos-text-btn"
+                    onClick={() => deleteQueuedEntry(entry)}
+                    disabled={syncing}
+                  >
+                    Hapus
+                  </button>
+                </div>
+              ))}
+            </>
+          )}
+
+          {reviewEntries.length > 0 && (
+            <div className="offline-review">
+              <p className="offline-queue-sub offline-review-title">
+                Perlu ditinjau ({reviewEntries.length})
+              </p>
+              <p className="offline-review-note">
+                Transaksi berikut tersimpan di perangkat ini, tetapi ditolak server dan BELUM
+                tercatat. Periksa penyebabnya, perbaiki (mis. tambah stok), lalu coba kirim lagi
+                &mdash; atau hapus kalau transaksi ini memang tidak jadi dicatat.
+              </p>
+              {reviewEntries.map((entry) => (
+                <div key={entry.clientTxId} className="pos-line-head" style={{ fontSize: '0.8125rem' }}>
+                  <span className="pos-line-name">
+                    {formatDateTimeWib(entry.createdAt)} &middot; {entry.paymentMethod}
+                    {entry.receiptKey || entry.receiptDataUrl ? ' (dengan bukti)' : ''}
+                    {entryItemsLabel(entry) && (
+                      <>
+                        <br />
+                        <span style={{ color: 'var(--text-muted)' }}>{entryItemsLabel(entry)}</span>
+                      </>
+                    )}
+                    <br />
+                    <span style={{ color: 'var(--danger)' }}>
+                      Perlu ditinjau: {entry.syncError || 'Transaksi ditolak server.'}
+                    </span>
+                    {entry.syncErrorCode === 'insufficient_stock' && (
+                      <>
+                        <br />
+                        <span style={{ color: 'var(--text-muted)' }}>
+                          Stok tidak mencukupi saat transaksi ini diterima server. Tambah stok
+                          dulu, lalu coba kirim lagi.
+                        </span>
+                      </>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    className="pos-text-btn"
+                    onClick={() => syncQueue({ includeBlocked: true })}
+                    disabled={!isOnline || syncing}
+                  >
+                    Coba kirim lagi
+                  </button>
+                  <button
+                    type="button"
+                    className="pos-text-btn"
+                    onClick={() => deleteQueuedEntry(entry)}
+                    disabled={syncing}
+                  >
+                    Hapus
+                  </button>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
+
           <p style={{ margin: '8px 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-            Antrean terkirim otomatis begitu internet kembali. Jangan tutup halaman ini sebelum
-            antrean kosong.
+            Antrean yang menunggu terkirim akan terkirim otomatis begitu internet kembali. Jangan
+            tutup halaman ini sebelum antrean kosong. Yang perlu ditinjau tidak ikut terkirim
+            otomatis &mdash; kirim lagi secara manual setelah diperbaiki.
           </p>
         </div>
       )}
@@ -1004,5 +1096,9 @@ async function postTransaction(token, entry) {
   return {
     type: 'rejected',
     error: data?.error || 'Transaksi ditolak server. Periksa data lalu coba lagi.',
+    // Penyebab penolakan dari server (mis. insufficient_stock) ikut disimpan
+    // di entry antrean supaya daftar "Perlu ditinjau" bisa menjelaskan
+    // alasannya dengan benar.
+    code: data?.code || null,
   }
 }

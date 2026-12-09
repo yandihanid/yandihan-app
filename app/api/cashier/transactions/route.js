@@ -9,8 +9,8 @@ const NO_STORE = { 'cache-control': 'private, no-store' }
 const MAX_RECEIPT_BYTES = 6 * 1024 * 1024
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-function jsonError(error, status) {
-  return NextResponse.json({ error }, { status, headers: NO_STORE })
+function jsonError(error, status, code) {
+  return NextResponse.json(code ? { error, code } : { error }, { status, headers: NO_STORE })
 }
 
 async function removeReceipt(supabase, receiptPath) {
@@ -143,7 +143,10 @@ export async function POST(request) {
 
     if (result.error) {
       await removeReceipt(supabase, receiptPath)
-      return jsonError(result.error, 422)
+      // code (mis. insufficient_stock) diteruskan supaya client menandai
+      // transaksi offline yang ditolak sebagai perlu ditinjau dengan
+      // penyebab yang benar, bukan menebak dari teks pesan.
+      return jsonError(result.error, 422, result.errorCode)
     }
 
     // Retry yang idempoten menunjuk transaksi lama. Bukti yang baru saja

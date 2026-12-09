@@ -1739,6 +1739,44 @@ tr:hover td {
   background-color: var(--secondary-color);
 }
 
+/* Antrean offline POS: sub-judul menunggu vs perlu ditinjau. Entry yang
+   ditolak server diberi bingkai peringatan supaya tidak tercampur dengan
+   antrean yang masih menunggu sinkronisasi. */
+.offline-queue-sub {
+  margin: 12px 0 4px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.offline-review {
+  margin-top: 12px;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--danger-color, var(--danger));
+  border-radius: var(--border-radius-sm);
+  background-color: var(--card-bg);
+}
+
+.offline-review-title {
+  margin-top: 0;
+  color: var(--danger-color, var(--danger));
+}
+
+.offline-review-note {
+  margin: 0 0 8px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.offline-review-chip {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  border: 1px solid var(--danger-color, var(--danger));
+  color: var(--danger-color, var(--danger));
+}
+
 /* --- Nominal cepat (uang tunai) ---------------------------------------- */
 .quick-cash {
   display: grid;

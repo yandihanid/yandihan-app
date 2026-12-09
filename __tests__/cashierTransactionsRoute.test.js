@@ -121,6 +121,27 @@ describe('cashier transaction route authorization (session-based)', () => {
     expect(await response.json()).toMatchObject({ success: true, transactionId: 'transaction-1' })
   })
 
+  it('forwards the rejection code so offline entries can be marked needs-review', async () => {
+    const { supabase } = authorizedSupabase()
+    authorizeCashier.mockResolvedValue({
+      token: 'store-token',
+      cashier: { id: 'cashier-1', store_id: 'store-1' },
+      supabase,
+    })
+    submitTransactionRpc.mockResolvedValue({
+      error: 'Stok "Kopi" tidak cukup (tersisa 0).',
+      errorCode: 'insufficient_stock',
+    })
+
+    const response = await POST(request())
+
+    expect(response.status).toBe(422)
+    expect(await response.json()).toEqual({
+      error: 'Stok "Kopi" tidak cukup (tersisa 0).',
+      code: 'insufficient_stock',
+    })
+  })
+
   it('removes a newly uploaded receipt when an idempotent retry succeeds', async () => {
     const { supabase, upload, remove } = authorizedSupabase()
     authorizeCashier.mockResolvedValue({

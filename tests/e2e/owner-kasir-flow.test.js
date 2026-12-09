@@ -23,7 +23,9 @@ test('owner membuat toko, menambah kasir, dan kasir login ke layar kasir', async
   await expect(page).toHaveTitle(/Yandihan/)
 
   await page.getByRole('link', { name: 'Mulai Gratis Sekarang' }).click()
-  await expect(page).toHaveURL('/signup')
+  // Timeout panjang: rute pertama di server dev dingin bisa lama dikompilasi
+  // (default 5 dtk terbukti flaky di mesin lokal/CI).
+  await expect(page).toHaveURL('/signup', { timeout: 30_000 })
 
   // Isi formulir signup (gunakan data unik per tes agar tidak bentrok)
   const timestamp = Date.now()
@@ -47,7 +49,7 @@ test('owner membuat toko, menambah kasir, dan kasir login ke layar kasir', async
 
   await page.fill('input#store-name', `Toko QA ${timestamp}`)
   await page.getByRole('button', { name: 'Simpan', exact: true }).first().click()
-  await expect(page.getByText('Profil toko tersimpan.')).toBeVisible()
+  await expect(page.getByText('Profil toko tersimpan.')).toBeVisible({ timeout: 30_000 })
 
   await expect(page.locator('h3:has-text("Link & Akun Kasir")')).toBeVisible()
 

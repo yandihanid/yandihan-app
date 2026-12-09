@@ -3,6 +3,7 @@
 import { useId, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Eye, EyeOff, LogIn, Store } from 'lucide-react'
+import { getOrCreateCashierDeviceId } from './deviceId'
 
 export default function LoginForm({ token, storeName }) {
   const router = useRouter()
@@ -21,10 +22,13 @@ export default function LoginForm({ token, storeName }) {
     setPending(true)
 
     try {
+      // deviceId mengikat sesi ke perangkat ini: akun yang sama tidak bisa
+      // masuk di perangkat lain sebelum perangkat ini logout.
+      const deviceId = getOrCreateCashierDeviceId()
       const response = await fetch('/api/cashier/login', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ token, username, password }),
+        body: JSON.stringify({ token, username, password, deviceId }),
       })
       const body = await response.json().catch(() => null)
 
@@ -111,6 +115,11 @@ export default function LoginForm({ token, storeName }) {
           </button>
         </form>
 
+        <p className="cashier-login-foot">
+          Satu akun kasir hanya bisa dipakai di satu perangkat dalam satu waktu. Kalau akun ini
+          sedang masuk di perangkat lain, keluar dulu dari perangkat lama, lalu coba masuk lagi di
+          sini.
+        </p>
         <p className="cashier-login-foot">
           Lupa kata sandi? Hubungi pemilik toko untuk mengatur ulang.
         </p>

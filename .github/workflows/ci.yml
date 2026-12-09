@@ -73,15 +73,17 @@ jobs:
           fi
 
   e2e-full:
-    # Flow penuh owner->kasir, transaksi offline kasir, dan bukti QRIS
-    # terhadap Supabase sungguhan (tests/e2e/owner-kasir-flow.test.js,
-    # tests/e2e/cashier-offline.test.js, tests/e2e/cashier-receipt.test.js).
+    # Flow penuh owner->kasir, transaksi offline kasir, bukti QRIS, dan
+    # satu-perangkat/konflik-stok-offline terhadap Supabase sungguhan
+    # (tests/e2e/owner-kasir-flow.test.js, tests/e2e/cashier-offline.test.js,
+    # tests/e2e/cashier-receipt.test.js,
+    # tests/e2e/cashier-single-device-offline.test.js).
     # Job ini SENGAJA di-gate variable
     # repo `E2E_FULL_ENABLED=true` + secrets staging, karena tiap run
     # membuat owner/toko/kasir/produk/transaksi QA baru:
     #   - WAJIB project Supabase staging sekali pakai, JANGAN produksi.
     #   - Konfirmasi email harus NONAKTIF di project staging.
-    #   - Migrasi staging harus sudah versi terbaru (termasuk 0030).
+    #   - Migrasi staging harus sudah versi terbaru (termasuk 0031).
     # Tanpa variable itu — atau tanpa ketiga secrets — job ini dilewati
     # sepenuhnya oleh job pemeriksaan di atas.
     needs: e2e-full-config
@@ -101,4 +103,4 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test tests/e2e/owner-kasir-flow.test.js tests/e2e/cashier-offline.test.js tests/e2e/cashier-receipt.test.js --project=chromium
+      - run: npx playwright test tests/e2e/owner-kasir-flow.test.js tests/e2e/cashier-offline.test.js tests/e2e/cashier-receipt.test.js tests/e2e/cashier-single-device-offline.test.js --project=chromium

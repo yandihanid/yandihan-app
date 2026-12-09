@@ -183,7 +183,9 @@ export default function CashierApp({ token, cashier, store, products }) {
         description={
           'Anda akan keluar dari layar kasir dan harus login kembali untuk ' +
           'mencatat transaksi. Transaksi yang belum tersinkronkan (offline) ' +
-          'akan tetap tersimpan dan dikirim saat kembali online.'
+          'akan tetap tersimpan di perangkat ini. Satu akun kasir hanya bisa ' +
+          'aktif di satu perangkat dalam satu waktu -- keluar di sini ' +
+          'membebaskan akun ini untuk dipakai login di perangkat lain.'
         }
         confirmLabel="Ya, keluar"
         cancelLabel="Batal"
