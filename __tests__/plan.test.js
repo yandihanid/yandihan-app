@@ -84,14 +84,23 @@ describe('plan helpers', () => {
     })
 
     it('aktif tanpa tanggal dianggap grandfathered', () => {
-      expect(hasOnTableFeature({ on_table_enabled: true, on_table_until: null })).toBe(true)
+      expect(hasOnTableFeature({ subscription_tier: 'PRO', on_table_enabled: true, on_table_until: null })).toBe(true)
     })
 
     it('aktif kalau masa aktif masih tersisa', () => {
       expect(hasOnTableFeature({
+        subscription_tier: 'PRO',
         on_table_enabled: true,
         on_table_until: new Date(Date.now() + 60_000).toISOString(),
       })).toBe(true)
+    })
+
+    it('non-PRO tidak bisa memakai On the Table walau add-on aktif', () => {
+      expect(hasOnTableFeature({
+        subscription_tier: 'FREE',
+        on_table_enabled: true,
+        on_table_until: new Date(Date.now() + 60_000).toISOString(),
+      })).toBe(false)
     })
 
     it('mati kalau masa aktif sudah lewat', () => {
@@ -103,6 +112,7 @@ describe('plan helpers', () => {
 
     it('tanggal tidak valid tidak mengunci toko', () => {
       expect(hasOnTableFeature({
+        subscription_tier: 'PRO',
         on_table_enabled: true,
         on_table_until: 'bukan-tanggal',
       })).toBe(true)

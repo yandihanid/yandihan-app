@@ -9,6 +9,7 @@ import { createClient } from '@/utils/supabase/server'
 import { createServiceClient } from '@/utils/supabase/service'
 import { revalidatePath } from 'next/cache'
 import { requireStoreOwnership } from '@/lib/dal'
+import { auditLog } from '@/lib/audit'
 
 const STATUSES = ['DRAFT', 'IN_PROGRESS', 'IN_REVIEW', 'APPROVED', 'CANCELLED']
 
@@ -269,6 +270,15 @@ export async function approveOpnameSession(formData) {
   if (!result || result.ok !== true) {
     return { error: result?.detail || 'Gagal approve sesi opname' }
   }
+
+  await auditLog({
+    storeId: store.id,
+    userId: user?.id ?? null,
+    action: 'approve_stock_opname',
+    targetType: 'store',
+    targetId: opnameId,
+    details: { status: 'APPROVED' },
+  })
 
   revalidatePath('/dashboard/inventory/opname')
   return { success: true }

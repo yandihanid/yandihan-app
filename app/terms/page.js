@@ -101,9 +101,8 @@ export default function TermsPage() {
         <ul>
           <li>Bagikan tautan kasir hanya kepada orang yang Anda percaya.</li>
           <li>
-            Tautan terikat ke perangkat pertama yang membukanya. Perangkat lain yang
-            memakai tautan yang sama akan ditolak, jadi tautan yang tersalin ke tempat
-            lain tidak otomatis bisa dipakai.
+            Kasir wajib login dengan username dan kata sandi akunnya di tautan itu.
+            Tanpa login yang sah, tautan saja tidak bisa dipakai mencatat penjualan.
           </li>
           <li>
             Kalau sebuah tautan bocor atau perangkat kasir hilang, hapus kasir itu dari

@@ -75,7 +75,7 @@ describe('cashierAccount helpers', () => {
     })
 
     it('tolak terlalu pendek', () => {
-      expect(validatePassword('abc')).toBe('Kata sandi minimal 6 karakter')
+      expect(validatePassword('abc')).toBe('Kata sandi minimal 8 karakter')
     })
 
     it('tolak terlalu panjang', () => {

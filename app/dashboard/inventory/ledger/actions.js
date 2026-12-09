@@ -25,6 +25,7 @@ export async function restoreTransactionStock(formData) {
   const refundedBy = user?.id ?? null
 
   const { data: result, error: rpcError } = await service.rpc('restore_transaction_stock', {
+    p_store_id: store.id,
     p_transaction_id: transactionId,
     p_refunded_by: refundedBy,
     p_reason: reason || null,

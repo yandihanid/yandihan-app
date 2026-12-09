@@ -178,7 +178,32 @@ export default function CashierForm({
   // menghasilkan potongan apa pun.
   const discountPercent = loyaltyFor?.eligible ? loyaltyFor.discountPercent : 0
   const discount = discountAmount(subtotal, discountPercent)
-  const total = Math.max(0, subtotal - discount)
+  const afterLoyalty = Math.max(0, subtotal - discount)
+
+  // Estimasi promo (hanya pratinjau UI). Server menghitung ulang secara
+  // atomik di submit_transaction() — angka ini hanya untuk menampilkan
+  // total yang diharapkan kasir sebelum menekan tombol bayar.
+  const promoDiscount = (() => {
+    if (!selectedPromo || lines.length === 0) return 0
+    const promoProductIds = new Set(selectedPromo.product_ids || [])
+    let promoSubtotal = 0
+    for (const line of lines) {
+      if (promoProductIds.has(line.productId)) {
+        promoSubtotal += line.price * line.qty
+      }
+    }
+    if (selectedPromo.type === 'percent_discount') {
+      const raw = Math.round((promoSubtotal * Number(selectedPromo.value || 0)) / 100)
+      return Math.min(afterLoyalty, Math.max(0, raw))
+    }
+    if (selectedPromo.type === 'fixed_price') {
+      const raw = Math.max(0, promoSubtotal - Number(selectedPromo.value || 0))
+      return Math.min(afterLoyalty, raw)
+    }
+    return 0
+  })()
+
+  const total = Math.max(0, afterLoyalty - promoDiscount)
   const received = paymentMethod === 'CASH' ? parseRupiah(cashReceived) : null
   const change = received != null && received >= total ? received - total : null
   const qtyInCart = useMemo(() => {
@@ -270,6 +295,7 @@ export default function CashierForm({
     setBuyerName('')
     setCustomerPhone('')
     setLoyalty(null)
+    setSelectedPromo(null)
     clearReceipt()
   }
 
@@ -419,12 +445,27 @@ export default function CashierForm({
       cashReceived: paymentMethod === 'CASH' ? String(received ?? 0) : '',
       buyerName: buyerName.trim(),
       customerPhone: phoneNormalized || '',
+      // Promo ikut masuk antrean offline sebagai field payload; entryToFormData
+      // mengirimnya sebagai promoId saat entry akhirnya terkirim online.
+      selectedPromo: selectedPromo?.id || null,
     }
 
     setLoading(true)
     setMessage(null)
     try {
-      // Jika promo dipilih, validasi dan catat penggunaan promo terlebih dahulu
+      // Offline dulu, sebelum validasi promo apa pun: promo tidak pernah
+      // dikonsumsi di perangkat. payload.selectedPromo ikut masuk antrean
+      // dan divalidasi + dikonsumsi secara atomik oleh RPC saat entry
+      // terkirim online. (Sebelumnya fetch validasi promo berjalan lebih
+      // dulu, sehingga transaksi offline ber-promo selalu gagal di sini
+      // dan tidak pernah masuk antrean.)
+      if (!isOnline) {
+        await queueOffline(payload, 'Sedang offline. Transaksi disimpan dan akan terkirim otomatis.')
+        return
+      }
+
+      // Jika promo dipilih, validasi kelayakannya terlebih dahulu.
+      // Ini read-only — konsumsi kuota hanya terjadi di submit_transaction().
       if (selectedPromo && phoneNormalized) {
         try {
           const promoRes = await fetch('/api/cashier/promo', {
@@ -447,11 +488,6 @@ export default function CashierForm({
           setMessage({ type: 'error', text: 'Gagal memvalidasi promo. Coba lagi.' })
           return
         }
-      }
-
-      if (!isOnline) {
-        await queueOffline(payload, 'Sedang offline. Transaksi disimpan dan akan terkirim otomatis.')
-        return
       }
 
       let outcome
@@ -492,6 +528,12 @@ export default function CashierForm({
         <div className="pos-summary-row pos-summary-discount">
           <span>Diskon pelanggan setia ({discountPercent}%)</span>
           <span>-{formatRupiah(discount)}</span>
+        </div>
+      )}
+      {selectedPromo && promoDiscount > 0 && (
+        <div className="pos-summary-row pos-summary-discount">
+          <span>Promo: {selectedPromo.name}</span>
+          <span>-{formatRupiah(promoDiscount)}</span>
         </div>
       )}
       <div className="pos-summary-row pos-summary-total">
@@ -933,6 +975,7 @@ async function entryToFormData(entry) {
   fd.append('buyerName', entry.buyerName || '')
   fd.append('customerPhone', entry.customerPhone || '')
   fd.append('clientTxId', entry.clientTxId)
+  if (entry.selectedPromo) fd.append('promoId', entry.selectedPromo)
 
   let file = entry.receiptFile || null
   if (!file && entry.receiptKey) file = await takeReceiptBlob(entry.receiptKey, entry.receiptName)

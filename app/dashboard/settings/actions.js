@@ -14,7 +14,7 @@ import { normalizePhone } from '@/lib/format'
 import { maxCashiers, planTier } from '@/lib/plan'
 import { hashPassword } from '@/lib/password'
 import { normalizeUsername, validatePassword, validateUsername } from '@/lib/cashierAccount'
-import { deleteCashierSessionsForStore } from '@/lib/cashierAuth'
+import { deleteCashierSessionsForCashier, deleteCashierSessionsForStore } from '@/lib/cashierAuth'
 import { auditLog } from '@/lib/audit'
 import { parseLogoInput, parseReviewNote, parseReviewUrl } from '@/lib/storeBrand'
 import { normalizeTheme } from '@/lib/storeTheme'
@@ -392,6 +392,12 @@ export async function updateCashierAccount(formData) {
   if (error) return { error: 'Gagal menyimpan akun kasir' }
   if (!data) return { error: 'Perubahan tidak tersimpan. Coba muat ulang halaman.' }
 
+  // Kata sandi diganti = sesi lama dicabut, supaya perangkat lama tidak bisa
+  // terus memakai sesi 7 hari dengan kata sandi lama.
+  if (password) {
+    await deleteCashierSessionsForCashier(createServiceClient(), cashier.id)
+  }
+
   // Ambil store untuk user_id pemilik (untuk audit log)
   const { data: store } = await supabase
     .from('stores')
@@ -424,6 +430,10 @@ export async function deleteCashier(formData) {
     .eq('store_id', cashier.store_id)
 
   if (error) return { error: 'Gagal menghapus kasir' }
+
+  // Cabut semua sesi kasir ini supaya cookie yang masih tersimpan di
+  // perangkat mana pun langsung tidak berlaku.
+  await deleteCashierSessionsForCashier(createServiceClient(), cashier.id)
 
   // Ambil store untuk mendapatkan user_id pemilik (untuk audit log)
   const { data: store } = await supabase

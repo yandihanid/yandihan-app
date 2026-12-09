@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { randomUUID } from 'node:crypto'
 import { authorizeCashier, readCashierToken, tokenBucket } from '@/lib/cashierAuth'
 import { normalizePhone, parseRupiah } from '@/lib/format'
 import { checkRateLimit, tooManyRequests } from '@/lib/rateLimit'
@@ -16,6 +17,30 @@ async function removeReceipt(supabase, receiptPath) {
   if (!receiptPath) return
   const { error } = await supabase.storage.from('receipts').remove([receiptPath])
   if (error) console.error('Hapus bukti gagal', { message: error.message })
+}
+
+/**
+ * Deteksi tipe gambar dari magic byte, BUKAN dari receiptFile.type yang
+ * dikirim client (bisa dipalsukan). Mengembalikan null untuk non-gambar.
+ */
+function detectImageType(buffer) {
+  if (buffer.length >= 8 && buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) {
+    return { ext: 'png', mime: 'image/png' }
+  }
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return { ext: 'jpg', mime: 'image/jpeg' }
+  }
+  if (buffer.length >= 6 && /^GIF8[79]a$/.test(buffer.toString('ascii', 0, 6))) {
+    return { ext: 'gif', mime: 'image/gif' }
+  }
+  if (
+    buffer.length >= 12 &&
+    buffer.toString('ascii', 0, 4) === 'RIFF' &&
+    buffer.toString('ascii', 8, 12) === 'WEBP'
+  ) {
+    return { ext: 'webp', mime: 'image/webp' }
+  }
+  return null
 }
 
 export async function POST(request) {
@@ -59,6 +84,8 @@ export async function POST(request) {
   const rawTxId = String(formData.get('clientTxId') || '').trim()
   const clientTxId = UUID_RE.test(rawTxId) ? rawTxId : null
   const buyerName = String(formData.get('buyerName') || '').trim().slice(0, 120) || null
+  const rawPromoId = String(formData.get('promoId') || '').trim()
+  const promoId = UUID_RE.test(rawPromoId) ? rawPromoId : null
   const receiptFile = formData.get('receipt')
   const hasReceipt =
     paymentMethod === 'QRIS/TF' &&
@@ -76,15 +103,18 @@ export async function POST(request) {
       }
 
       const buffer = Buffer.from(await receiptFile.arrayBuffer())
-      const safeName = String(receiptFile.name || 'bukti.jpg')
-        .replace(/[^a-zA-Z0-9.-]/g, '')
-        .slice(-60)
-      receiptPath = `${cashier.store_id}/${Date.now()}-${safeName || 'bukti.jpg'}`
+      const detected = detectImageType(buffer)
+      if (!detected) {
+        return jsonError('Bukti pembayaran harus berupa gambar (JPG/PNG/GIF/WEBP).', 400)
+      }
+      // Nama acak penuh: path lama `${store}/${Date.now()}-${nama}` mudah
+      // ditebak siapa pun yang tahu waktu unggah perkiraan.
+      receiptPath = `${cashier.store_id}/${randomUUID()}.${detected.ext}`
 
       const { error: uploadError } = await supabase.storage
         .from('receipts')
         .upload(receiptPath, buffer, {
-          contentType: receiptFile.type || 'image/jpeg',
+          contentType: detected.mime,
           upsert: false,
         })
 
@@ -105,6 +135,7 @@ export async function POST(request) {
       customerPhone,
       clientTxId,
       receiptUrl,
+      promoId,
     })
 
     if (result.error) {

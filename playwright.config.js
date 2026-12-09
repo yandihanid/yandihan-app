@@ -26,6 +26,22 @@ module.exports = defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
     },
+    // Layar kasir dipakai di HP Android kasir — smoke test harus jalan di
+    // viewport mobile juga, bukan hanya desktop.
+    {
+      name: 'mobile-chrome',
+      use: { ...devices['Pixel 7'] },
+    },
+    // Tablet (layar dapur/KDS sering tablet): emulasi viewport Chromium,
+    // bukan WebKit, supaya CI cukup memasang satu engine browser.
+    {
+      name: 'tablet-chromium',
+      use: {
+        viewport: { width: 834, height: 1112 },
+        isMobile: false,
+        hasTouch: true,
+      },
+    },
   ],
 
   webServer: {

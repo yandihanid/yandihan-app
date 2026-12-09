@@ -40,20 +40,15 @@ export async function GET() {
     overall = 'degraded'
   }
 
-  // Cek environment variabel kritis
-  checks.env = {
-    supabaseUrl: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL),
-    supabaseAnonKey: Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
-    siteUrl: Boolean(process.env.NEXT_PUBLIC_SITE_URL),
-  }
-
+  // Hanya status agregat yang diekspos publik. Rincian env aktif/tidak
+  // (dan versi) sengaja tidak disertakan supaya endpoint ini tidak bisa
+  // dipakai memetakan konfigurasi deployment.
   const statusCode = overall === 'ok' ? 200 : 503
 
   return NextResponse.json(
     {
       status: overall,
       timestamp: new Date().toISOString(),
-      version: '0.1.0',
       checks,
     },
     { status: statusCode },

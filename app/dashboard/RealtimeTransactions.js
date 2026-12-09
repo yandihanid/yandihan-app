@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { useRouter } from 'next/navigation'
 import FilterPills from '@/components/ui/FilterPills'
 import { formatRupiah, formatDateTimeWib } from '@/lib/format'
 
@@ -56,14 +57,17 @@ export default function RealtimeTransactions({
   rangeEnd,
 }) {
   const initialList = initialTransactions || []
+  const router = useRouter()
   const [transactions, setTransactions] = useState(initialList)
   const [totalIncome, setTotalIncome] = useState(() =>
     Number.isFinite(Number(initialTotal))
       ? Number(initialTotal)
-      : initialList.reduce((sum, tx) => sum + Number(tx.amount || 0), 0)
+      : initialList.reduce((sum, tx) => sum + (tx.status === 'refunded' ? 0 : Number(tx.amount || 0)), 0)
   )
   const [transactionCount, setTransactionCount] = useState(() =>
-    Number.isFinite(Number(initialCount)) ? Number(initialCount) : initialList.length
+    Number.isFinite(Number(initialCount))
+      ? Number(initialCount)
+      : initialList.filter((tx) => tx.status !== 'refunded').length
   )
 
   const timeItems = TIME_TABS.map(([value, label]) => ({
@@ -80,6 +84,8 @@ export default function RealtimeTransactions({
   // Menyimpan ID yang sudah diterima supaya transaksi yang sama tidak dihitung
   // dua kali saat channel Realtime reconnect dan mengirim ulang payload.
   const seenIdsRef = useRef(new Set(initialList.map((tx) => tx.id)))
+  const statusByIdRef = useRef(new Map(initialList.map((tx) => [tx.id, tx.status || 'completed'])))
+  const wasSubscribedRef = useRef(false)
 
   useEffect(() => {
     const startMs = rangeStart ? Date.parse(rangeStart) : null
@@ -126,16 +132,46 @@ export default function RealtimeTransactions({
             if (cancelled) return
             if (seenIdsRef.current.has(newTx.id)) return
             seenIdsRef.current.add(newTx.id)
+            statusByIdRef.current.set(newTx.id, newTx.status || 'completed')
 
             setTransactions((prev) => {
               const next = [{ ...newTx, cashiers: cashier }, ...prev]
               return listLimit ? next.slice(0, listLimit) : next
             })
-            setTotalIncome((prev) => prev + Number(newTx.amount || 0))
-            setTransactionCount((prev) => prev + 1)
+            if (newTx.status !== 'refunded') {
+              setTotalIncome((prev) => prev + Number(newTx.amount || 0))
+              setTransactionCount((prev) => prev + 1)
+            }
           }
         )
-        .subscribe()
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'transactions', filter: `store_id=eq.${storeId}` },
+          (payload) => {
+            const updated = payload.new
+            if (!updated || cancelled) return
+            setTransactions((prev) =>
+              prev.map((tx) => (tx.id === updated.id ? { ...tx, ...updated, cashiers: tx.cashiers } : tx))
+            )
+            // Status berubah menjadi refunded: keluarkan dari total & hitungan.
+            // payload.old hanya berisi PK (replica identity default), jadi
+            // status sebelumnya dilacak lewat statusByIdRef.
+            const before = statusByIdRef.current.get(updated.id)
+            statusByIdRef.current.set(updated.id, updated.status)
+            if (updated.status === 'refunded' && before !== 'refunded') {
+              setTotalIncome((prev) => Math.max(0, prev - Number(updated.amount || 0)))
+              setTransactionCount((prev) => Math.max(0, prev - 1))
+            }
+          }
+        )
+        .subscribe((status) => {
+          // Reconnect: ambil ulang data server supaya tidak ada transaksi
+          // yang terlewat selama channel putus (data basi senyap).
+          if (status === 'SUBSCRIBED') {
+            if (wasSubscribedRef.current) router.refresh()
+            wasSubscribedRef.current = true
+          }
+        })
 
       removeChannel = () => supabase.removeChannel(channel)
     }
@@ -148,7 +184,7 @@ export default function RealtimeTransactions({
       cancelled = true
       removeChannel?.()
     }
-  }, [storeId, filter, rangeStart, rangeEnd, listLimit])
+  }, [storeId, filter, rangeStart, rangeEnd, listLimit, router])
 
   return (
     <>
@@ -211,6 +247,11 @@ export default function RealtimeTransactions({
                     <td>{tx.cashiers?.name || 'Tidak diketahui'}</td>
                     <td>
                       <div>{tx.product_name}</div>
+                      {tx.status === 'refunded' && (
+                        <div style={{ fontSize: '0.7rem', color: '#b91c1c', fontWeight: '700', marginTop: '0.15rem' }}>
+                          REFUNDED
+                        </div>
+                      )}
                       {tx.customer_name && (
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
                           👤 {tx.customer_name}

@@ -144,7 +144,9 @@ describe('cashier transaction route authorization (session-based)', () => {
       idempotent: true,
     })
 
-    const receipt = new Blob(['receipt'], { type: 'image/jpeg' })
+    // Byte JPEG asli (magic FF D8 FF): route kini memvalidasi magic-byte,
+    // bukan hanya receiptFile.type dari client.
+    const receipt = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46])], { type: 'image/jpeg' })
     const req = request()
     // Add receipt to formData
     const originalFormData = req.formData
@@ -164,7 +166,7 @@ describe('cashier transaction route authorization (session-based)', () => {
     expect(response.status).toBe(200)
     expect(upload).toHaveBeenCalledOnce()
     expect(remove).toHaveBeenCalledWith([
-      expect.stringMatching(/^store-1\/\d+-receipt\.jpg$/),
+      expect.stringMatching(/^store-1\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/),
     ])
     expect(await response.json()).toMatchObject({ success: true, idempotent: true })
   })

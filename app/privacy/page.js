@@ -117,8 +117,9 @@ export default function PrivacyPage() {
           </li>
           <li>memproses pembayaran langganan dan mencatat masa aktifnya;</li>
           <li>
-            menjaga keamanan layanan: membatasi kuota permintaan, mengikat tautan kasir ke
-            satu perangkat, dan menyelidiki penyalahgunaan;
+            menjaga keamanan layanan: membatasi kuota permintaan, mewajibkan login
+            kasir (username dan kata sandi) untuk membuka layar kasir, dan
+            menyelidiki penyalahgunaan;
           </li>
           <li>
             mengirim email yang berkaitan dengan akun Anda, seperti verifikasi email dan
@@ -220,8 +221,9 @@ export default function PrivacyPage() {
         <p>
           Sambungan ke aplikasi ini terenkripsi. Data setiap toko dipisahkan di tingkat
           basis data, sehingga akun satu toko tidak bisa membaca data toko lain. Tautan
-          kasir dibuat dari nilai acak dan terikat ke satu perangkat setelah dipakai
-          pertama kali. Meski begitu, tidak ada sistem yang sepenuhnya bebas risiko;
+          Tautan kasir dibuat dari nilai acak dan hanya mengidentifikasi toko;
+          kasir tetap wajib login dengan username dan kata sandi akunnya untuk
+          membuka layar kasir. Meski begitu, tidak ada sistem yang sepenuhnya bebas risiko;
           pakai kata sandi yang tidak Anda pakai di layanan lain, dan jaga tautan kasir
           Anda seperti Anda menjaga kunci kasir.
         </p>

@@ -33,6 +33,7 @@ as $fn$
     and t.created_at >= p_from
     and t.created_at < p_to
     and p_from < p_to
+    and t.status is distinct from 'refunded'
     and (p_payment_method is null or t.payment_method = p_payment_method)
     and (p_payment_method is null or p_payment_method in ('CASH', 'QRIS/TF'))
     and exists (
@@ -72,6 +73,7 @@ as $fn$
     and t.created_at >= p_from
     and t.created_at < p_to
     and p_from < p_to
+    and t.status is distinct from 'refunded'
     and (p_payment_method is null or t.payment_method = p_payment_method)
     and (p_payment_method is null or p_payment_method in ('CASH', 'QRIS/TF'))
     and exists (
@@ -113,6 +115,7 @@ as $fn$
     and t.created_at >= p_from
     and t.created_at < p_to
     and p_from < p_to
+    and t.status is distinct from 'refunded'
     and (p_payment_method is null or t.payment_method = p_payment_method)
     and (p_payment_method is null or p_payment_method in ('CASH', 'QRIS/TF'))
     and exists (
@@ -148,6 +151,7 @@ as $fn$
     and t.created_at >= p_from
     and t.created_at < p_to
     and p_from < p_to
+    and t.status is distinct from 'refunded'
     and (p_payment_method is null or t.payment_method = p_payment_method)
     and (p_payment_method is null or p_payment_method in ('CASH', 'QRIS/TF'))
     and exists (

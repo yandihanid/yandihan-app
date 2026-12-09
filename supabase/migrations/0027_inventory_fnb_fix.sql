@@ -87,7 +87,8 @@ create or replace function public.submit_transaction(
   p_buyer_name text default null,
   p_customer_phone text default null,
   p_client_tx_id uuid default null,
-  p_receipt_url text default null
+  p_receipt_url text default null,
+  p_promo_id uuid default null
 )
 returns jsonb
 language plpgsql
@@ -127,6 +128,10 @@ declare
   v_constraint text;
   v_cashier_id uuid;
   v_store_id uuid;
+  v_promo public.promos;
+  v_promo_discount numeric := 0;
+  v_promo_subtotal numeric := 0;
+  v_usage_count integer;
 begin
   select c.id, c.store_id
     into v_cashier_id, v_store_id
@@ -188,6 +193,7 @@ begin
         'subtotal', coalesce(v_existing.original_amount, v_existing.amount),
         'discount_percent', coalesce(v_existing.discount_percent, 0),
         'discount', greatest(coalesce(v_existing.original_amount, v_existing.amount) - v_existing.amount, 0),
+        'promo_discount', 0,
         'total', v_existing.amount,
         'cash_received', v_existing.cash_received,
         'change_amount', v_existing.change_amount,
@@ -448,6 +454,84 @@ begin
   v_discount := least(v_subtotal, round(v_subtotal * v_percent / 100.0));
   v_total := greatest(0, v_subtotal - v_discount);
 
+  -- ------------------------------------------------------------------
+  -- Promo: validasi + hitung diskon DI SINI. Konsumsi kuota dilakukan di
+  -- dalam blok insert transaksi di bawah (subtransaksi yang sama), supaya
+  -- jalur return sesudah titik ini (cash_insufficient, retry idempoten,
+  -- konflik clientTxId) tidak pernah menyisakan increment.
+  -- Retry idempoten (clientTxId yang sama) sudah di-handle di atas
+  -- (early return), jadi tidak ada konsumsi ganda.
+  -- ------------------------------------------------------------------
+  if p_promo_id is not null then
+    if v_phone is null then
+      return jsonb_build_object(
+        'ok', false, 'error_code', 'promo_phone_required',
+        'detail', 'Nomor HP wajib diisi untuk menggunakan promo.'
+      );
+    end if;
+
+    select * into v_promo
+    from public.promos p
+    where p.id = p_promo_id and p.store_id = v_row.store_id
+      and p.is_active
+      and (p.starts_at is null or p.starts_at <= now())
+      and (p.ends_at is null or p.ends_at >= now())
+    for update;
+
+    if not found then
+      return jsonb_build_object(
+        'ok', false, 'error_code', 'promo_invalid',
+        'detail', 'Promo tidak ditemukan, tidak aktif, atau sudah berakhir.'
+      );
+    end if;
+
+    -- Cek kuota SEBELUM ada penulisan apa pun: jalur return di titik ini
+    -- (dan cash_insufficient di bawah) tidak menyisakan increment.
+    -- Baris promo dikunci FOR UPDATE di atas, sehingga dua submit paralel
+    -- untuk promo yang sama terserialisasi dan tidak bisa sama-sama lolos
+    -- cek ini lalu menembus batas. Increment sendiri dilakukan di dalam
+    -- blok insert transaksi (di bawah).
+    if v_promo.usage_limit_per_phone is not null then
+      select coalesce(u.usage_count, 0)
+      into v_usage_count
+      from public.promo_usages u
+      where u.promo_id = p_promo_id and u.phone = v_phone;
+
+      if coalesce(v_usage_count, 0) >= v_promo.usage_limit_per_phone then
+        return jsonb_build_object(
+          'ok', false, 'error_code', 'promo_quota_exhausted',
+          'detail', 'Batas penggunaan promo tercapai untuk nomor ini.'
+        );
+      end if;
+    end if;
+
+    -- Hitung promo discount berdasarkan type & product_ids.
+    -- fixed_price: harga total promo untuk produk terkait (jika keranjang
+    --   hanya berisi produk promo, total menjadi fixed price; jika subset,
+    --   diskon = sum(prices of promo items) - value).
+    -- percent_discount: value% dari subtotal produk promo.
+    if v_promo.type = 'percent_discount' then
+      select round(coalesce(sum((e->>'price')::numeric * (e->>'qty')::int), 0) * v_promo.value / 100.0)
+      into v_promo_discount
+      from jsonb_array_elements(v_resolved) e
+      where (e->>'product_id')::uuid = any (v_promo.product_ids);
+
+      v_promo_discount := least(v_total, coalesce(v_promo_discount, 0));
+    elsif v_promo.type = 'fixed_price' then
+      -- Diskon = subtotal produk promo - fixed_price value. Jika value lebih
+      -- besar dari subtotal promo, diskon dibatasi ke subtotal promo.
+      select coalesce(sum((e->>'price')::numeric * (e->>'qty')::int), 0)
+      into v_promo_subtotal
+      from jsonb_array_elements(v_resolved) e
+      where (e->>'product_id')::uuid = any (v_promo.product_ids);
+
+      v_promo_discount := greatest(0, coalesce(v_promo_subtotal, 0) - v_promo.value);
+      v_promo_discount := least(v_total, v_promo_discount);
+    end if;
+
+    v_total := greatest(0, v_total - v_promo_discount);
+  end if;
+
   if p_payment_method = 'CASH' then
     if p_cash_received is null then
       v_cash := v_total;
@@ -466,6 +550,19 @@ begin
     then 'pending' else 'completed' end;
 
   begin
+    -- Konsumsi kuota promo di dalam subtransaksi yang sama dengan insert
+    -- transaksi: bila insert transaksi melempar unique_violation (retry
+    -- idempoten paralel / konflik clientTxId), subtransaksi roll back
+    -- termasuk increment ini, jadi promo tidak pernah terhitung dua kali
+    -- untuk satu transaksi. Kuota sudah dicek di atas di bawah kunci promo.
+    if p_promo_id is not null then
+      insert into public.promo_usages (promo_id, store_id, phone, usage_count)
+      values (p_promo_id, v_row.store_id, v_phone, 1)
+      on conflict (promo_id, phone) do update
+        set usage_count = public.promo_usages.usage_count + 1,
+            updated_at = now();
+    end if;
+
     insert into public.transactions (
       store_id, cashier_id, amount, original_amount, discount_percent,
       product_name, payment_method, receipt_url, cash_received, change_amount,
@@ -503,6 +600,7 @@ begin
       'subtotal', coalesce(v_existing.original_amount, v_existing.amount),
       'discount_percent', coalesce(v_existing.discount_percent, 0),
       'discount', greatest(coalesce(v_existing.original_amount, v_existing.amount) - v_existing.amount, 0),
+      'promo_discount', 0,
       'total', v_existing.amount,
       'cash_received', v_existing.cash_received,
       'change_amount', v_existing.change_amount,
@@ -648,7 +746,8 @@ begin
     'transaction_id', v_tx_id,
     'subtotal', v_subtotal,
     'discount_percent', v_percent,
-    'discount', v_discount,
+    'discount', v_discount + v_promo_discount,
+    'promo_discount', v_promo_discount,
     'total', v_total,
     'cash_received', v_cash,
     'change_amount', v_change,
@@ -660,10 +759,10 @@ end
 $fn$;
 
 revoke all on function public.submit_transaction(
-  uuid, jsonb, text, numeric, text, text, uuid, text
+  uuid, jsonb, text, numeric, text, text, uuid, text, uuid
 ) from public, anon, authenticated, service_role;
 grant execute on function public.submit_transaction(
-  uuid, jsonb, text, numeric, text, text, uuid, text
+  uuid, jsonb, text, numeric, text, text, uuid, text, uuid
 ) to service_role;
 
 -- =====================================================================
@@ -798,6 +897,7 @@ grant execute on function public.approve_stock_opname(uuid, uuid) to service_rol
 --     Mutasi produk DIRECT tetap tercatat di transaction_refunds.
 -- =====================================================================
 create or replace function public.restore_transaction_stock(
+  p_store_id uuid,
   p_transaction_id uuid,
   p_refunded_by uuid,
   p_reason text default null,
@@ -823,6 +923,13 @@ begin
     return jsonb_build_object('ok', false, 'error_code', 'transaction_not_found');
   end if;
 
+  if v_store_id <> p_store_id then
+    return jsonb_build_object(
+      'ok', false, 'error_code', 'not_owner',
+      'detail', 'Transaksi tidak milik toko Anda.'
+    );
+  end if;
+
   if v_status <> 'completed' then
     return jsonb_build_object(
       'ok', false, 'error_code', 'transaction_not_completed',
@@ -841,6 +948,12 @@ begin
   -- 1. Catat refund (mencegah refund ganda).
   insert into public.transaction_refunds (store_id, transaction_id, refunded_by, reason, notes)
   values (v_store_id, p_transaction_id, p_refunded_by, p_reason, p_notes);
+
+  -- 1b. Tandai transaksi sebagai refunded supaya tidak masuk laporan omzet.
+  update public.transactions
+  set status = 'refunded'
+  where id = p_transaction_id
+    and status = 'completed';
 
   -- 2. Kembalikan stok produk DIRECT (produk yang tidak memiliki resep).
   with direct_items as (
@@ -900,5 +1013,5 @@ begin
 end
 $fn$;
 
-revoke all on function public.restore_transaction_stock(uuid, uuid, text, text) from public, anon, authenticated, service_role;
-grant execute on function public.restore_transaction_stock(uuid, uuid, text, text) to service_role;
+revoke all on function public.restore_transaction_stock(uuid, uuid, uuid, text, text) from public, anon, authenticated, service_role;
+grant execute on function public.restore_transaction_stock(uuid, uuid, uuid, text, text) to service_role;

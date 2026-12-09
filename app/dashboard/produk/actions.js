@@ -13,6 +13,7 @@ import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { requireStoreOwnership, requireProductOwnership } from '@/lib/dal'
 import { parseCategory, parseProductImage } from '@/lib/catalog'
+import { auditLog } from '@/lib/audit'
 
 export async function addProduct(formData) {
   const name = String(formData.get('name') || '').trim()
@@ -21,7 +22,7 @@ export async function addProduct(formData) {
   const { category, error: categoryError } = parseCategory(formData.get('category'))
   const { imageUrl, error: imageError } = parseProductImage(formData.get('imageUrl'))
 
-  const { store, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
+  const { store, user, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
   if (ownErr) return { error: ownErr }
 
   if (categoryError) return { error: categoryError }
@@ -72,6 +73,15 @@ export async function addProduct(formData) {
     if (error.code === '23505') return { error: `Produk "${name}" sudah ada di toko ini` }
     return { error: 'Gagal menambahkan produk' }
   }
+  await auditLog({
+    storeId: store.id,
+    userId: user?.id ?? null,
+    action: 'create_product',
+    targetType: 'store',
+    targetId: created?.id ?? null,
+    details: { name, price: priceNum, stock: stockNum, category },
+  })
+
   revalidatePath('/dashboard/produk')
   // id produk dikembalikan supaya form bisa memakainya sebagai key: begitu
   // produk tersimpan, pratinjau foto me-mount ulang dan ikut terbersihkan.
@@ -82,7 +92,7 @@ export async function updateStock(formData) {
   const newStock = parseInt(formData.get('newStock'), 10)
   const currentStock = parseInt(formData.get('currentStock'), 10)
 
-  const { product, error: ownErr } = await requireProductOwnership(formData.get('productId'))
+  const { product, user, error: ownErr } = await requireProductOwnership(formData.get('productId'))
   if (ownErr) return { error: ownErr }
 
   if (isNaN(newStock) || newStock < 0 || isNaN(currentStock) || currentStock < 0) {
@@ -103,6 +113,15 @@ export async function updateStock(formData) {
   if (!data) {
     return { error: 'Stok sudah berubah karena transaksi lain. Muat ulang lalu coba lagi.' }
   }
+  await auditLog({
+    storeId: product.store_id,
+    userId: user?.id ?? null,
+    action: 'update_stock',
+    targetType: 'store',
+    targetId: product.id,
+    details: { oldStock: currentStock, newStock },
+  })
+
   revalidatePath('/dashboard/produk')
   return { success: true }
 }
@@ -133,7 +152,7 @@ export async function updateProductCategory(formData) {
 }
 
 export async function deleteProduct(formData) {
-  const { product, error: ownErr } = await requireProductOwnership(formData.get('productId'))
+  const { product, user, error: ownErr } = await requireProductOwnership(formData.get('productId'))
   if (ownErr) return { error: ownErr }
 
   const supabase = await createClient()
@@ -144,6 +163,16 @@ export async function deleteProduct(formData) {
     .eq('store_id', product.store_id)
 
   if (error) return { error: 'Gagal menghapus produk' }
+
+  await auditLog({
+    storeId: product.store_id,
+    userId: user?.id ?? null,
+    action: 'delete_product',
+    targetType: 'store',
+    targetId: product.id,
+    details: { name: product.name, price: product.price },
+  })
+
   revalidatePath('/dashboard/produk')
   return { success: true }
 }

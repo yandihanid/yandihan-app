@@ -22,7 +22,7 @@ Yandihan Kasir adalah POS multi-tenant untuk warung dan UMKM Indonesia. Pemilik 
 - Next.js 16 App Router + React 19 untuk UI, Server Actions, dan Route Handlers.
 - Supabase Auth, PostgreSQL, RLS, Realtime, dan Storage.
 - `submit_transaction()` menjadi sumber kebenaran harga, stok, diskon, status, dan idempotensi.
-- Kasir web memakai token di path `/c/<token>` dan device binding; dashboard pemilik memakai sesi Supabase.
+- Kasir web memakai token di path `/c/<token>` dan login kasir; dashboard pemilik memakai sesi Supabase.
 - Xendit menangani invoice langganan, pembayaran meja, callback, dan pencairan ke rekening toko.
 - Laporan diagregasi di PostgreSQL agar tidak terpotong batas baris PostgREST.
 
@@ -104,7 +104,7 @@ Jalankan migrasi secara manual melalui **Supabase SQL Editor** dalam urutan beri
 
 Migrasi `0006` menambah RPC laporan. Seluruh fungsi memakai rentang setengah-terbuka `[from, to)`, grup tanggal WIB, pemeriksaan pemilik toko melalui `auth.uid()`, dan execute grant hanya untuk `authenticated`.
 
-Migrasi `0007` menambah jenis katalog dan antrean F&B. Migrasi forward-only `0008` merekonsiliasi fungsi transaksi untuk database yang sudah memakai `0007`, memperkuat validasi relasi item, dan memastikan nomor antrean hanya dialokasikan saat mode antrean aktif. Jalankan `0006`, `0007`, lalu `0008` sesuai urutan sebelum merilis kode ini. Produk lama otomatis menjadi **produk utama**; pemilik dapat mengubahnya menjadi **sub-produk/tambahan** di Dashboard → Produk. Jika pengaturan Wajib sub-produk aktif, setiap produk utama di transaksi harus memiliki minimal satu sub-produk katalog yang valid.
+Migrasi `0007` menambah jenis katalog dan antrean F&B. Migrasi forward-only `0008` merekonsiliasi fungsi transaksi untuk database yang sudah memakai `0007`, memperkuat validasi relasi item, dan memastikan nomor antrean hanya dialokasikan saat mode antrean aktif. Jalankan `0006`, `0007`, lalu `0008` sesuai urutan sebelum merilis kode ini. Produk lama otomatis menjadi **produk utama**. Sejak migrasi `0023` semua produk adalah produk utama yang bisa langsung dijual dan klasifikasi sub-produk dihapus dari UI dashboard: kolom `is_sub_product` dipertahankan (selalu `false` dari UI) hanya untuk kompatibilitas validasi RPC lama. Jalur tambahan/subs pada On the Table hanya berlaku untuk produk yang ditandai sub langsung di database, bukan dari dashboard.
 
 Saat Mode antrean F&B aktif, transaksi mendapat nomor urut per toko yang reset setiap pergantian tanggal WIB. Link kasir menyediakan menu **Antrean** dengan tab **Belum selesai** dan **Selesai**. Transaksi offline belum memiliki nomor sampai sinkronisasi server berhasil; aplikasi tidak membuat nomor lokal agar tidak bentrok.
 
@@ -118,7 +118,7 @@ Migrasi `0028_on_table_addon_expiry.sql` menambah `stores.on_table_until`. Add-o
 
 - **Logo usaha** diisi di Dashboard → Pengaturan → Logo Usaha (unggah file atau tempel URL). Logo yang sama muncul di struk digital, di kepala layar kasir, dan di halaman pesan meja. File dikompres di browser lalu diunggah ke bucket publik `store-assets`; URL publiknya yang disimpan di database. Data URL lama tetap bisa ditampilkan.
 - **Rating Google Maps** diisi di Dashboard → Pengaturan → Rating Google Maps: link rating (harus tautan Google Maps) dan catatan opsional untuk pelanggan, misalnya hadiah setelah memberi rating. Kalau linknya kosong, pop up rating tidak pernah muncul. Kalau linknya terisi, pelanggan yang pesan lewat On the Table dan sudah membayar melihat pop up rating di halaman ringkasan, dan tautannya tetap bisa dibuka dari kartu ringkasan bila pop up ditutup.
-- **Kategori produk** diisi di Dashboard → Gudang Produk. Kategori bebas (Makanan, Minuman, Snack, ...) dan mengelompokkan menu di link kasir maupun di halaman pesan meja. Produk tanpa kategori tetap tampil, dikelompokkan di bawah "Umum". Produk juga bisa ditandai sebagai sub-produk/tambahan; sub-produk tidak dijual sendiri, hanya muncul sebagai pilihan tambahan dari produk utama.
+- **Kategori produk** diisi di Dashboard → Gudang Produk. Kategori bebas (Makanan, Minuman, Snack, ...) dan mengelompokkan menu di link kasir maupun di halaman pesan meja. Produk tanpa kategori tetap tampil, dikelompokkan di bawah "Umum". Produk juga bisa dikelompokkan per kategori; kolom `is_sub_product` adalah sisa skema lama yang selalu ditulis `false` oleh UI (jalur tambahan/subs di On the Table hanya menyala bila produk ditandai sub langsung di database).
 - **Warna toko** diisi di Dashboard → Pengaturan → Warna Toko. Nilai ini dipakai di dashboard, link kasir, dan halaman pesan meja. Daftar warnanya ada di `lib/storeTheme.js`.
 - **Lebar kertas struk** diisi di Dashboard → Pengaturan → Cetak Struk (58 mm atau 80 mm). Struk memakai ukuran `@page` sesuai pilihan itu, jadi printer 58 mm tidak lagi perlu dikecilkan 50% di dialog cetak browser -- yang membuat tulisannya buram.
 - **Cetak struk dari menu Antrean**: kasir menekan "Cetak struk" pada tiket (baik pesanan On the Table maupun transaksi langsung). Server yang menentukan label "COPY": pesanan On the Table belum pernah dicetak jadi cetakan pertama masih struk asli, sedangkan transaksi langsung sudah memberi struk asli ke pembeli begitu transaksinya berhasil sehingga cetakannya selalu "COPY".
@@ -161,6 +161,15 @@ Service worker hanya menyimpan aset statis same-origin (`/_next/static`, manifes
 
 Halaman `/c/<token>` memakai network-first dan fallback offline deterministik. Metadata kasir tersimpan lokal setelah perangkat pernah online. Antrean transaksi maksimal 25 entri per token; blob bukti disimpan di Cache API khusus `yandihan-receipts` lalu dihapus setelah sinkronisasi berhasil.
 
+## Alias route dapur (legacy, dipertahankan)
+
+Route kanonis dapur adalah `/dashboard/kitchen` (pemilik) dan `/c/<token>/kitchen` (kasir). Alias lama berikut masih dipertahankan sebagai redirect/route kompatibilitas — jangan dipakai untuk tautan baru, dan jangan hapus tanpa memeriksa bookmark/cetakan QR lama:
+
+- `/kds` dan `/kitchen` → redirect ke `/dashboard/kitchen`.
+- `/dashboard/dapur` → redirect ke `/dashboard/kitchen`.
+- `/c/<token>/kds` → halaman KDS kasir yang sama seperti `/c/<token>/kitchen` (duplikasi yang diketahui; belum di-refactor karena config segmen Next harus tetap eksplisit per file).
+- `GET /api/dapur/orders` adalah alias yang sudah diamankan (sesi pemilik + RLS) untuk data dapur; layar kasir memakai `GET /api/kitchen/orders` dengan header `x-cashier-token`.
+
 ## Deploy
 
 1. Set seluruh environment pada platform hosting; gunakan nilai sandbox untuk staging.
@@ -176,10 +185,10 @@ Gunakan dua akun pemilik dengan dua toko berbeda:
 
 - Pastikan akun A tidak bisa membaca/mengubah toko, produk, transaksi, pelanggan, kasir, order, atau laporan akun B.
 - Buat kasir web; pada FREE pastikan slot tetap satu, pada PRO boleh lebih dari satu.
-- Rotasi token kasir dan pastikan tautan lama tidak berlaku; uji device binding.
-- Buat transaksi multi-item CASH dan QRIS/TF, cek klasifikasi produk utama/sub-produk, stok, subtotal, diskon loyalitas, total, uang/kembalian, struk, dan bukti.
+- Rotasi token kasir dan pastikan tautan lama tidak berlaku; uji login kasir.
+- Buat transaksi multi-item CASH dan QRIS/TF, cek stok, subtotal, diskon loyalitas, total, uang/kembalian, struk, dan bukti.
 - Uji bahan baku/resep: produk RECIPE mengurangi bahan baku, stok opname tercatat, dan resep multi-bahan tetap benar.
-- Aktifkan mode F&B, kirim transaksi bersamaan, pastikan nomor antrean unik per hari WIB, lalu uji tab Belum selesai/Selesai dan device binding.
+- Aktifkan mode F&B, kirim transaksi bersamaan, pastikan nomor antrean unik per hari WIB, lalu uji tab Belum selesai/Selesai dan login kasir.
 - Retry transaksi dengan `client_tx_id` sama dan pastikan tidak tercatat dua kali.
 - Uji data laporan di atas 1.000 transaksi, batas 00:00 WIB, filter pembayaran, FREE, PRO aktif, dan PRO kedaluwarsa.
 - Offline-kan perangkat kasir, antrekan transaksi + bukti, kembali online, lalu periksa sinkronisasi dan Cache Storage tidak menyimpan URL token/API/struk.

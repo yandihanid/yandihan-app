@@ -84,6 +84,42 @@ export async function GET(req) {
   }, { headers: NO_STORE })
 }
 
+/**
+ * Fallback read-only bila RPC check_promo_eligibility belum terpasang
+ * (migrasi 0015 belum dijalankan ulang): validasi eligibility yang sama
+ * langsung dari tabel promos/promo_usages. Tetap read-only — konsumsi
+ * kuota hanya terjadi di dalam submit_transaction().
+ *
+ * @returns {Promise<{currentUsage:number, maxUsage:number}|{error:string}>}
+ */
+async function checkPromoEligibilityFallback(service, storeId, promoId, phone) {
+  const { data: promo, error: promoError } = await service
+    .from('promos')
+    .select('is_active, starts_at, ends_at, usage_limit_per_phone')
+    .eq('id', promoId)
+    .eq('store_id', storeId)
+    .maybeSingle()
+
+  if (promoError || !promo) return { error: 'Promo tidak ditemukan' }
+  if (!promo.is_active) return { error: 'Promo tidak aktif' }
+  if (promo.starts_at && new Date(promo.starts_at) > new Date()) return { error: 'Promo belum dimulai' }
+  if (promo.ends_at && new Date(promo.ends_at) < new Date()) return { error: 'Promo sudah berakhir' }
+
+  const { data: usage } = await service
+    .from('promo_usages')
+    .select('usage_count')
+    .eq('promo_id', promoId)
+    .eq('phone', phone)
+    .maybeSingle()
+
+  const currentUsage = Number(usage?.usage_count ?? 0)
+  const maxUsage = promo.usage_limit_per_phone ?? 0
+  if (promo.usage_limit_per_phone != null && currentUsage >= maxUsage) {
+    return { error: 'Batas penggunaan promo tercapai', currentUsage, maxUsage }
+  }
+  return { currentUsage, maxUsage }
+}
+
 export async function POST(req) {
   const token = readCashierToken(req)
   if (!token) {
@@ -120,16 +156,28 @@ export async function POST(req) {
     return NextResponse.json({ error: 'Fitur pelanggan tidak aktif' }, { status: 403, headers: NO_STORE })
   }
 
-  // Panggil RPC untuk cek dan catat penggunaan promo
+  // Validasi awal saja — kuota baru dikonsumsi di dalam RPC submit_transaction
+  // secara atomik dengan transaksi, supaya retry offline tidak membakar kuota.
   const service = createServiceClient()
-  const { data, error } = await service.rpc('check_and_use_promo', {
+  const { data, error } = await service.rpc('check_promo_eligibility', {
     p_promo_id: promoId,
     p_store_id: cashier.store_id,
     p_phone: phone,
   })
 
   if (error) {
-    console.error('check_and_use_promo error', { code: error.code, message: error.message })
+    if (error.code === 'PGRST202' || error.code === '42883') {
+      const fallback = await checkPromoEligibilityFallback(service, cashier.store_id, promoId, phone)
+      if (fallback.error) {
+        return NextResponse.json({ error: fallback.error }, { status: 403, headers: NO_STORE })
+      }
+      return NextResponse.json({
+        success: true,
+        currentUsage: fallback.currentUsage,
+        maxUsage: fallback.maxUsage,
+      }, { headers: NO_STORE })
+    }
+    console.error('check_promo_eligibility error', { code: error.code, message: error.message })
     return NextResponse.json({ error: 'Gagal memvalidasi promo' }, { status: 500, headers: NO_STORE })
   }
 

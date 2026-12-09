@@ -61,7 +61,7 @@ export default async function Dashboard({ searchParams }) {
     // (mis. payload/receipt) yang tidak pernah dirender dan membuat respons
     // makin berat seiring riwayat transaksi bertambah.
     .select(
-      'id, created_at, product_name, customer_name, customer_phone, payment_method, amount, discount_percent, receipt_url, cashiers(name)'
+      'id, created_at, product_name, customer_name, customer_phone, payment_method, amount, discount_percent, receipt_url, status, cashiers(name)'
     )
     .eq('store_id', store.id)
     .order('created_at', { ascending: false })
@@ -91,8 +91,10 @@ export default async function Dashboard({ searchParams }) {
   ])
 
   const transactionList = transactions || []
-  let totalIncome = transactionList.reduce((sum, tx) => sum + Number(tx.amount || 0), 0)
-  let transactionCount = transactionList.length
+  // Refunded tetap tampil di daftar (dengan badge), tapi tidak masuk total.
+  const countedList = transactionList.filter((tx) => tx.status !== 'refunded')
+  let totalIncome = countedList.reduce((sum, tx) => sum + Number(tx.amount || 0), 0)
+  let transactionCount = countedList.length
   let totalPartial = false
 
   if (timeFilter === 'ALL_TIME') {

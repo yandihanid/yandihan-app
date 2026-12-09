@@ -21,11 +21,6 @@ function supabaseOrigins() {
 const isProd = process.env.NODE_ENV === 'production'
 const supabase = supabaseOrigins()
 
-// Sandbox DAN produksi keduanya diizinkan: mode aktif ditentukan
-// MIDTRANS_IS_PRODUCTION saat runtime, dan CSP ini dibuat saat build.
-const MIDTRANS = ['https://app.midtrans.com', 'https://app.sandbox.midtrans.com']
-const MIDTRANS_API = ['https://api.midtrans.com', 'https://api.sandbox.midtrans.com']
-
 /**
  * CATATAN JUJUR tentang script-src 'unsafe-inline'.
  *
@@ -36,22 +31,22 @@ const MIDTRANS_API = ['https://api.midtrans.com', 'https://api.sandbox.midtrans.
  * mengizinkan inline.
  *
  * Yang tetap tertutup, dan ini yang penting: connect-src dibatasi ke Supabase
- * dan Midtrans saja. Sesi Supabase disimpan di cookie yang TIDAK httpOnly
+ * saja. Sesi Supabase disimpan di cookie yang TIDAK httpOnly
  * (Realtime butuh membacanya dari JS -- lihat utils/supabase/cookieOptions.js),
  * jadi jalur yang harus ditutup adalah pengiriman token ke host asing. Script
  * jahat yang berhasil masuk tetap tidak bisa mengirim apa pun ke luar.
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${MIDTRANS.join(' ')}`,
+  `script-src 'self' 'unsafe-inline'`,
   // Tanpa fonts.googleapis.com dan fonts.gstatic.com: font Plus Jakarta Sans
   // sekarang di-self-host oleh next/font (app/layout.js), jadi tidak ada lagi
   // stylesheet maupun file font yang diambil dari domain pihak ketiga.
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
-  `img-src 'self' data: blob: ${supabase[0]} https://*.midtrans.com https://api.qrserver.com`,
-  `connect-src 'self' ${supabase.join(' ')} ${MIDTRANS.join(' ')} ${MIDTRANS_API.join(' ')}`,
-  `frame-src 'self' ${MIDTRANS.join(' ')}`,
+  `img-src 'self' data: blob: ${supabase[0]} https://api.qrserver.com`,
+  `connect-src 'self' ${supabase.join(' ')}`,
+  `frame-src 'self'`,
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",

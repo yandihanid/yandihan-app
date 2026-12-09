@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { createServiceClient } from '@/utils/supabase/service'
 import { requireStoreOwnership } from '@/lib/dal'
-import { PRO_PRICE_IDR, PRO_ANNUAL_PRICE_IDR, ON_TABLE_ADDON_PRICE_IDR } from '@/lib/plan'
+import { PRO_PRICE_IDR, PRO_ANNUAL_PRICE_IDR, ON_TABLE_ADDON_PRICE_IDR, isPro } from '@/lib/plan'
 import { createXenditInvoice } from '@/lib/xendit'
 import { checkRateLimit, tooManyRequests, clientIp } from '@/lib/rateLimit'
 import { resolveBaseUrl } from '@/lib/site'
@@ -27,6 +27,15 @@ export async function POST(req) {
       addOn === 'on_table' ||
       addOn === 'addon' ||
       addOn === true
+
+    // Add-on On the Table hanya untuk toko PRO aktif (sesuai positioning
+    // paket). Tanpa ini toko FREE bisa membayar add-on yang tidak bisa dipakai.
+    if (isOnTableAddon && !isPro(store)) {
+      return NextResponse.json(
+        { error: 'Add-on On the Table membutuhkan langganan PRO aktif. Aktifkan PRO dulu, lalu beli add-on.' },
+        { status: 403 }
+      )
+    }
     const grossAmount = isOnTableAddon
       ? ON_TABLE_ADDON_PRICE_IDR
       : isAnnual

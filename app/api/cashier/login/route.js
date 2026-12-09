@@ -37,12 +37,14 @@ export async function POST(req) {
   const perIp = await checkRateLimit(`cashier:login:ip:${ip}`, {
     limit: 12,
     windowSeconds: 300,
+    failClosed: true,
   })
   if (!perIp.allowed) return tooManyRequests(perIp.retryAfter)
 
   const perToken = await checkRateLimit(tokenBucket('cashier:login:token', token), {
     limit: 30,
     windowSeconds: 300,
+    failClosed: true,
   })
   if (!perToken.allowed) return tooManyRequests(perToken.retryAfter)
 

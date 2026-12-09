@@ -6,6 +6,8 @@ const { createClient, requireProductOwnership, revalidatePath } = vi.hoisted(() 
   revalidatePath: vi.fn(),
 }))
 
+vi.mock('server-only', () => ({}))
+vi.mock('@/lib/audit', () => ({ auditLog: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('@/utils/supabase/server', () => ({ createClient }))
 vi.mock('@/lib/dal', () => ({
   requireStoreOwnership: vi.fn(),

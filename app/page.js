@@ -160,8 +160,8 @@ const FEATURES = [
   {
     icon: ShieldCheck,
     tone: 'lp-icon-blue',
-    title: 'Link kasir terikat satu perangkat',
-    desc: 'Begitu link dibuka di HP kasir, perangkat lain yang memakai link yang sama ditolak. Tautan yang tersebar di grup chat tidak otomatis jadi pintu masuk.',
+    title: 'Login kasir per akun (username & kata sandi)',
+    desc: 'Setiap kasir punya akun sendiri dan harus login untuk membuka layar kasir. Link toko yang tersebar tanpa akun tidak bisa dipakai mencatat penjualan.',
   },
 ]
 
@@ -183,7 +183,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Bagaimana cara mendapatkan link kasir?',
-    a: 'Setelah mendaftar, buat toko Anda, lalu tambahkan kasir di menu Pengaturan. Setiap kasir mendapat satu URL sendiri yang bisa Anda kirim lewat WhatsApp. Kasir cukup membuka link itu: tidak ada aplikasi yang perlu dipasang dan tidak ada akun yang perlu ia buat.',
+    a: 'Setelah mendaftar, buat toko Anda, lalu tambahkan kasir di menu Pengaturan. Setiap kasir mendapat satu URL sendiri yang bisa Anda kirim lewat WhatsApp. Kasir cukup membuka link itu lalu login dengan akun yang Anda buat untuknya: tidak ada aplikasi yang perlu dipasang.',
   },
   {
     q: 'Kasir saya harus memasang aplikasi?',
@@ -203,7 +203,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Seaman apa data penjualan saya?',
-    a: 'Data setiap toko dipisahkan di tingkat database, bukan hanya disembunyikan di tampilan, jadi akun lain tidak bisa membaca transaksi Anda meski menebak-nebak alamatnya. Setiap link kasir juga terikat ke satu perangkat, sehingga tautan yang tersebar tidak otomatis bisa dipakai orang lain.',
+    a: 'Data setiap toko dipisahkan di tingkat database, bukan hanya disembunyikan di tampilan, jadi akun lain tidak bisa membaca transaksi Anda meski menebak-nebak alamatnya. Layar kasir juga mewajibkan login username dan kata sandi per akun kasir, sehingga tautan yang tersebar tidak otomatis bisa dipakai orang lain.',
   },
 ]
 

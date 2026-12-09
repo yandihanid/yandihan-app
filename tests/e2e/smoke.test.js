@@ -1,0 +1,57 @@
+// @ts-check
+const { test, expect } = require('@playwright/test')
+
+/**
+ * Smoke E2E tanpa backend.
+ *
+ * Spec ini sengaja TIDAK menyentuh Supabase/Sub-account mana pun: hanya
+ * halaman publik dan /api/health, supaya bisa jalan di CI dengan env
+ * placeholder (job `e2e` di .github/workflows/ci.yml menjalankan file ini
+ * di semua project: desktop, mobile-chrome, tablet-chromium).
+ *
+ * Flow penuh owner -> kasir -> transaksi tetap ada di
+ * owner-kasir-flow.test.js dan butuh instance Supabase sungguhan
+ * (.env.local), jadi tidak dijalankan di CI placeholder.
+ */
+
+test('landing tampil dengan judul dan CTA utama', async ({ page }) => {
+  await page.goto('/')
+  await expect(page).toHaveTitle(/Yandihan/)
+  await expect(page.getByText('Mulai Gratis Sekarang').first()).toBeVisible()
+})
+
+test('halaman login dashboard menampilkan form email dan kata sandi', async ({ page }) => {
+  await page.goto('/login')
+  await expect(page.locator('h1')).toContainText('Masuk Dashboard')
+  await expect(page.locator('input[type="email"]')).toBeVisible()
+  await expect(page.locator('input[type="password"]')).toBeVisible()
+  await expect(page.locator('button[type="submit"]')).toContainText('Masuk')
+})
+
+test('/api/health menjawab dengan status agregat', async ({ request }) => {
+  const response = await request.get('/api/health')
+  // 503 sah saat backend tidak terjangkau (mis. env placeholder CI):
+  // yang dikontrak adalah bentuk responsnya, bukan status 'ok'.
+  expect([200, 503]).toContain(response.status())
+  const body = await response.json()
+  expect(typeof body.status).toBe('string')
+  expect(body.status.length).toBeGreaterThan(0)
+  expect(body.timestamp).toBeTruthy()
+  // Rincian env aktif/tidak dan versi sengaja tidak lagi diekspos publik.
+  expect(body.version).toBeUndefined()
+  expect(body.checks?.env).toBeUndefined()
+})
+
+test('halaman yang sudah termuat tetap tampil saat koneksi putus', async ({ page, context }) => {
+  await page.goto('/')
+  await expect(page).toHaveTitle(/Yandihan/)
+
+  // Putuskan jaringan di browser: DOM yang sudah termuat tidak boleh
+  // hilang/putih hanya karena koneksi putus sesudahnya.
+  await context.setOffline(true)
+  await expect(page.locator('h1').first()).toBeVisible()
+
+  await context.setOffline(false)
+  await page.reload()
+  await expect(page).toHaveTitle(/Yandihan/)
+})

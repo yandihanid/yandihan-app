@@ -10,7 +10,7 @@ import Button from '@/components/ui/Button'
 import Field from '@/components/ui/Field'
 import Input from '@/components/ui/Input'
 
-const MIN_PASSWORD = 6
+const MIN_PASSWORD = 8
 
 /**
  * Island form pendaftaran.

@@ -146,3 +146,78 @@ revoke all on function public.check_and_use_promo(uuid, uuid, text) from public;
 revoke all on function public.check_and_use_promo(uuid, uuid, text) from anon;
 revoke all on function public.check_and_use_promo(uuid, uuid, text) from authenticated;
 grant execute on function public.check_and_use_promo(uuid, uuid, text) to service_role;
+
+-- Validasi read-only: cek kuota TANPA konsumsi. Dipakai saat kasir memilih
+-- promo (POST /api/cashier/promo) supaya klik/batal transaksi tidak membakar
+-- kuota. Konsumsi atomic terjadi di dalam submit_transaction().
+create or replace function public.check_promo_eligibility(
+  p_promo_id uuid,
+  p_store_id uuid,
+  p_phone text
+)
+returns table (
+  allowed boolean,
+  reason text,
+  current_usage integer,
+  max_usage integer
+)
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_promo public.promos;
+  v_usage public.promo_usages;
+  v_current integer;
+  v_max integer;
+begin
+  select * into v_promo
+  from public.promos
+  where id = p_promo_id and store_id = p_store_id
+  for share;
+
+  if not found then
+    return query select false, 'Promo tidak ditemukan'::text, 0, 0;
+    return;
+  end if;
+
+  if not v_promo.is_active then
+    return query select false, 'Promo tidak aktif'::text, 0, 0;
+    return;
+  end if;
+
+  if v_promo.starts_at is not null and v_promo.starts_at > now() then
+    return query select false, 'Promo belum dimulai'::text, 0, 0;
+    return;
+  end if;
+
+  if v_promo.ends_at is not null and v_promo.ends_at < now() then
+    return query select false, 'Promo sudah berakhir'::text, 0, 0;
+    return;
+  end if;
+
+  if v_promo.usage_limit_per_phone is not null then
+    select * into v_usage
+    from public.promo_usages
+    where promo_id = p_promo_id and phone = p_phone;
+
+    v_current := coalesce(v_usage.usage_count, 0);
+    v_max := v_promo.usage_limit_per_phone;
+
+    if v_current >= v_max then
+      return query select false, 'Batas penggunaan promo tercapai'::text, v_current, v_max;
+      return;
+    end if;
+  else
+    v_current := coalesce((select usage_count from public.promo_usages where promo_id = p_promo_id and phone = p_phone), 0);
+    v_max := 0;
+  end if;
+
+  return query select true, 'OK'::text, v_current, v_max;
+end;
+$fn$;
+
+revoke all on function public.check_promo_eligibility(uuid, uuid, text) from public;
+revoke all on function public.check_promo_eligibility(uuid, uuid, text) from anon;
+revoke all on function public.check_promo_eligibility(uuid, uuid, text) from authenticated;
+grant execute on function public.check_promo_eligibility(uuid, uuid, text) to service_role;
