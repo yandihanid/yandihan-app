@@ -264,6 +264,12 @@ export default function TableOrderStatus({
                 <span>Subtotal</span>
                 <span>{formatRupiah(order.subtotal)}</span>
               </div>
+              {Number(order.promoDiscount) > 0 && (
+                <div className={styles.summaryRow}>
+                  <span>Promo{order.promoName ? ` ${order.promoName}` : ''}</span>
+                  <span>-{formatRupiah(order.promoDiscount)}</span>
+                </div>
+              )}
               <div className={styles.summaryRow}>
                 <span>Biaya layanan</span>
                 <span>{formatRupiah(order.serviceFee)}</span>

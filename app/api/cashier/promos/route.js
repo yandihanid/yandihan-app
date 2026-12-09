@@ -17,16 +17,15 @@ export async function GET(req) {
   })
   if (!rate.allowed) return tooManyRequests(rate.retryAfter)
 
-  const auth = await authorizeCashier(req, 'id, store_id, stores!inner(pelanggan_enabled)')
+  // Promo TIDAK lagi terikat fitur Pelanggan/loyalitas: promo produk adalah
+  // fitur kasir tersendiri, jadi daftarnya tersedia selama kasir ter_login
+  // sah untuk toko ini, apa pun status pelanggan_enabled/PRO toko. Validasi
+  // promo aktif/periode di bawah dan konsumsi kuota atomik tetap di RPC.
+  const auth = await authorizeCashier(req)
   if (auth.error) {
     return NextResponse.json({ error: auth.error }, { status: auth.status, headers: NO_STORE })
   }
   const { cashier, supabase } = auth
-
-  const store = cashier.stores || {}
-  if (!store.pelanggan_enabled) {
-    return NextResponse.json({ error: 'Fitur pelanggan tidak aktif' }, { status: 403, headers: NO_STORE })
-  }
 
   // Ambil promo aktif untuk toko ini
   const { data: promos, error } = await supabase

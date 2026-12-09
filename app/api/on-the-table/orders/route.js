@@ -5,10 +5,14 @@ import { normalizeItems } from '@/lib/transactionValidation'
 import { checkRateLimit, clientIp, tooManyRequests } from '@/lib/rateLimit'
 import { resolveBaseUrl } from '@/lib/site'
 import { hasOnTableFeature } from '@/lib/plan'
+import { normalizePhone } from '@/lib/format'
+import { promoDiscountForItems } from '@/lib/promo'
 import {
   TABLE_SERVICE_FEE_IDR,
   tableInvoiceExternalId,
 } from '@/lib/tableOrderFlow'
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const NO_STORE = { 'cache-control': 'private, no-store' }
 
@@ -36,7 +40,22 @@ export async function POST(req) {
     return NextResponse.json({ error: 'Body tidak valid' }, { status: 400, headers: NO_STORE })
   }
 
-  const { storeId, tableNumber, items: rawItems } = body || {}
+  const { storeId, tableNumber, items: rawItems, promoId: rawPromoId, customerPhone: rawCustomerPhone } =
+    body || {}
+  const promoId = rawPromoId ? String(rawPromoId).trim() : null
+  if (promoId && !UUID_RE.test(promoId)) {
+    return NextResponse.json({ error: 'Promo tidak valid.' }, { status: 400, headers: NO_STORE })
+  }
+  // submit_transaction() selalu mensyaratkan nomor HP untuk promo
+  // (promo_usages.phone NOT NULL) — samakan di sini supaya pelanggan tidak
+  // membayar dulu lalu gagal dicatat saat settlement.
+  const customerPhone = promoId ? normalizePhone(rawCustomerPhone) : null
+  if (promoId && !customerPhone) {
+    return NextResponse.json(
+      { error: 'Nomor HP wajib diisi untuk menggunakan promo.' },
+      { status: 400, headers: NO_STORE }
+    )
+  }
   if (!storeId) {
     return NextResponse.json({ error: 'storeId diperlukan' }, { status: 400, headers: NO_STORE })
   }
@@ -201,8 +220,58 @@ export async function POST(req) {
     return sum + item.price * item.qty + subsTotal
   }, 0)
 
+  // Promo (server otoritatif): validasi promo aktif/periode milik toko dan
+  // kuota per nomor HP, lalu hitung diskon dari snapshot katalog server
+  // (bukan harga dari client). Konsumsi kuota final tetap atomik di
+  // submit_transaction() saat settlement; cek di sini hanya pratinjau agar
+  // pelanggan tidak membayar untuk promo yang sudah habis kuotanya.
+  let promo = null
+  let promoDiscount = 0
+  if (promoId) {
+    const { data: promoRow, error: promoError } = await supabase
+      .from('promos')
+      .select('id, name, type, value, product_ids, usage_limit_per_phone, starts_at, ends_at, is_active')
+      .eq('id', promoId)
+      .eq('store_id', storeId)
+      .maybeSingle()
+
+    const now = new Date()
+    const promoValid =
+      !promoError &&
+      promoRow &&
+      promoRow.is_active !== false &&
+      !(promoRow.starts_at && new Date(promoRow.starts_at) > now) &&
+      !(promoRow.ends_at && new Date(promoRow.ends_at) < now)
+
+    if (!promoValid) {
+      return NextResponse.json(
+        { error: 'Promo tidak ditemukan, tidak aktif, atau sudah berakhir.' },
+        { status: 400, headers: NO_STORE }
+      )
+    }
+
+    if (promoRow.usage_limit_per_phone != null) {
+      const { data: usage } = await supabase
+        .from('promo_usages')
+        .select('usage_count')
+        .eq('promo_id', promoId)
+        .eq('phone', customerPhone)
+        .maybeSingle()
+      const currentUsage = Number(usage?.usage_count ?? 0)
+      if (currentUsage >= Number(promoRow.usage_limit_per_phone)) {
+        return NextResponse.json(
+          { error: 'Batas penggunaan promo untuk nomor ini sudah tercapai.' },
+          { status: 400, headers: NO_STORE }
+        )
+      }
+    }
+
+    promo = promoRow
+    promoDiscount = promoDiscountForItems(promo, snapshot, subtotal)
+  }
+
   const serviceFee = TABLE_SERVICE_FEE_IDR
-  const amount = subtotal + serviceFee
+  const amount = subtotal - promoDiscount + serviceFee
 
   if (amount <= 0) {
     return NextResponse.json({ error: 'Total tidak valid' }, { status: 400, headers: NO_STORE })
@@ -218,6 +287,11 @@ export async function POST(req) {
       service_fee: serviceFee,
       amount,
       status: 'pending',
+      // Kolom promo (migrasi 0032) hanya diisi bila diskon benar-benar
+      // terpotong; tanpa diskon, settlement tidak perlu meneruskan promo.
+      ...(promoDiscount > 0
+        ? { promo_id: promo.id, promo_discount: promoDiscount, customer_phone: customerPhone }
+        : {}),
     })
     .select('id')
     .single()
@@ -232,12 +306,19 @@ export async function POST(req) {
       orderError?.code === '42P01' ||
       orderError?.code === 'PGRST205' ||
       /table_orders/.test(orderError?.message || '')
+    const missingPromoColumns =
+      promoDiscount > 0 &&
+      (orderError?.code === '42703' ||
+        orderError?.code === 'PGRST204' ||
+        /promo_id|promo_discount|customer_phone/.test(orderError?.message || ''))
 
     return NextResponse.json(
       {
-        error: missingTable
-          ? 'Tabel pesanan meja belum terpasang. Jalankan migrasi 0018.'
-          : 'Gagal menyimpan pesanan. Coba lagi.',
+        error: missingPromoColumns
+          ? 'Promo belum tersedia di server. Jalankan migrasi 0032 lalu coba lagi.'
+          : missingTable
+            ? 'Tabel pesanan meja belum terpasang. Jalankan migrasi 0018.'
+            : 'Gagal menyimpan pesanan. Coba lagi.',
       },
       { status: 500, headers: NO_STORE }
     )
@@ -253,11 +334,11 @@ export async function POST(req) {
   // Rincian invoice harus menjumlah ke `amount`. Sub-produk/tambahan punya
   // harga sendiri, jadi ikut ditampilkan; kalau tidak, pelanggan melihat total
   // lebih besar daripada jumlah baris yang tercantum.
-  const invoiceItems = []
+  const invoiceItemsWithoutDiscount = []
   for (const item of snapshot) {
-    invoiceItems.push({ name: item.name, quantity: item.qty, price: item.price })
+    invoiceItemsWithoutDiscount.push({ name: item.name, quantity: item.qty, price: item.price })
     for (const sub of item.subs) {
-      invoiceItems.push({
+      invoiceItemsWithoutDiscount.push({
         name: `Tambahan: ${sub.name}`,
         quantity: sub.qty,
         price: sub.price,
@@ -265,21 +346,47 @@ export async function POST(req) {
     }
   }
   if (serviceFee > 0) {
-    invoiceItems.push({ name: 'Biaya layanan pemesanan', quantity: 1, price: serviceFee })
+    invoiceItemsWithoutDiscount.push({ name: 'Biaya layanan pemesanan', quantity: 1, price: serviceFee })
+  }
+  const invoiceItems = [...invoiceItemsWithoutDiscount]
+  if (promoDiscount > 0) {
+    // Baris diskon negatif supaya rincian menjumlah ke `amount` setelah
+    // promo. Belum terverifikasi Xendit menerima price negatif — bila
+    // percobaan pertama ditolak, ulangi sekali tanpa baris ini (nominal
+    // yang ditagih tetap `amount`, hanya rincian tampilannya yang kurang).
+    invoiceItems.push({ name: `Promo ${promo.name}`, quantity: 1, price: -promoDiscount })
   }
 
-  let xenditRes
-  try {
-    xenditRes = await createXenditInvoice({
-      externalId,
-      amount,
-      description: `Pesanan Meja ${table} - ${store.name}`,
-      customerName: store.name,
-      items: invoiceItems,
-      successRedirectUrl: `${baseUrl}/t/${storeId}/${table}?payment=success&order=${order.id}`,
-      failureRedirectUrl: `${baseUrl}/t/${storeId}/${table}?payment=failed&order=${order.id}`,
+  async function attemptInvoice(itemsToUse) {
+    try {
+      const res = await createXenditInvoice({
+        externalId,
+        amount,
+        description: `Pesanan Meja ${table} - ${store.name}`,
+        customerName: store.name,
+        items: itemsToUse,
+        successRedirectUrl: `${baseUrl}/t/${storeId}/${table}?payment=success&order=${order.id}`,
+        failureRedirectUrl: `${baseUrl}/t/${storeId}/${table}?payment=failed&order=${order.id}`,
+      })
+      // Respons proxy yang bukan JSON tidak boleh membuat baris pesanan
+      // tertinggal pending tanpa invoice.
+      const data = await res.json().catch(() => null)
+      return { res, data }
+    } catch (error) {
+      return { error }
+    }
+  }
+
+  let attempt = await attemptInvoice(invoiceItems)
+  if ((attempt.error || !attempt.res?.ok || !attempt.data?.id) && promoDiscount > 0) {
+    console.error('Invoice Xendit berpromo ditolak, mencoba tanpa baris diskon', {
+      orderId: order.id,
+      message: attempt.error?.message || attempt.data?.message,
     })
-  } catch (error) {
+    attempt = await attemptInvoice(invoiceItemsWithoutDiscount)
+  }
+
+  if (attempt.error) {
     await supabase
       .from('table_orders')
       .update({
@@ -291,7 +398,7 @@ export async function POST(req) {
 
     console.error('Gagal menghubungi Xendit untuk pesanan meja', {
       orderId: order.id,
-      message: error?.message,
+      message: attempt.error?.message,
     })
     return NextResponse.json(
       { error: 'Gagal menghubungi pembayaran. Coba lagi.' },
@@ -299,9 +406,8 @@ export async function POST(req) {
     )
   }
 
-  // Respons proxy yang bukan JSON tidak boleh membuat baris pesanan tertinggal
-  // pending tanpa invoice.
-  const xenditData = await xenditRes.json().catch(() => null)
+  const xenditRes = attempt.res
+  const xenditData = attempt.data
 
   if (!xenditRes.ok || !xenditData?.id) {
     await supabase
@@ -352,6 +458,7 @@ export async function POST(req) {
       invoiceUrl: xenditData.invoice_url,
       amount,
       subtotal,
+      promoDiscount,
       serviceFee,
     },
     { headers: NO_STORE }

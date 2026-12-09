@@ -10,6 +10,8 @@ export const dynamic = 'force-dynamic'
 
 const PRODUCT_FIELDS = 'id, name, price, stock, stock_mode, is_sub_product, image_url, category'
 
+const PROMO_FIELDS = 'id, name, type, value, product_ids, usage_limit_per_phone, starts_at, ends_at, is_active'
+
 const STORE_FIELDS =
   'id, name, address, phone, on_table_enabled, on_table_until, logo_url, gmaps_review_url, gmaps_review_note, theme_color'
 
@@ -102,6 +104,32 @@ async function loadProducts(supabase, storeId) {
   return fallback?.error ? withCategory : fallback
 }
 
+/**
+ * Ambil promo aktif toko ini yang masih dalam periode, untuk picker di
+ * halaman order pelanggan. Gagal/query apa pun -> [] supaya pemesanan tetap
+ * jalan tanpa promo (diskon selalu dihitung ulang server saat order dibuat
+ * dan saat settlement).
+ */
+async function loadPromos(supabase, storeId) {
+  try {
+    const { data, error } = await supabase
+      .from('promos')
+      .select(PROMO_FIELDS)
+      .eq('store_id', storeId)
+      .eq('is_active', true)
+      .order('name', { ascending: true })
+    if (error) return []
+    const now = new Date()
+    return (data || []).filter((p) => {
+      if (p.starts_at && new Date(p.starts_at) > now) return false
+      if (p.ends_at && new Date(p.ends_at) < now) return false
+      return true
+    })
+  } catch {
+    return []
+  }
+}
+
 export default async function TableOrderPage({ params, searchParams }) {
   const { storeId, table } = await params
   const query = await searchParams
@@ -117,6 +145,7 @@ export default async function TableOrderPage({ params, searchParams }) {
   // bukan dua. Kalau tokonya ternyata tidak valid, hasilnya cukup dibuang.
   const storePromise = loadStore(supabase, storeId)
   const productsPromise = needsMenu ? loadProducts(supabase, storeId) : null
+  const promosPromise = needsMenu ? loadPromos(supabase, storeId) : null
   const tablePromise =
     needsMenu && tableValid
       ? supabase
@@ -172,9 +201,10 @@ export default async function TableOrderPage({ params, searchParams }) {
     )
   }
 
-  const [{ data: products }, { data: tableRow }] = await Promise.all([
+  const [{ data: products }, { data: tableRow }, promos] = await Promise.all([
     productsPromise,
     tablePromise,
+    promosPromise,
   ])
 
   return (
@@ -189,6 +219,7 @@ export default async function TableOrderPage({ params, searchParams }) {
         tableNumber={tableNumber}
         tableLabel={tableRow?.label || tableRow?.note || null}
         products={products || []}
+        promos={promos || []}
         serviceFee={TABLE_SERVICE_FEE_IDR}
       />
     </div>

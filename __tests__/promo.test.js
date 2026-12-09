@@ -5,7 +5,9 @@ import {
   parsePromoDate,
   parsePromoUsageLimit,
   parsePromoValue,
+  promoDiscountForItems,
   promoStatus,
+  promoSubtotalForItems,
   validatePromoWindow,
 } from '@/lib/promo'
 
@@ -57,6 +59,42 @@ describe('promo validation', () => {
     expect(
       validatePromoWindow('2026-12-06T00:00:00.000Z', '2026-12-05T00:00:00.000Z')
     ).toMatch(/setelah/i)
+  })
+
+  it('hitung diskon persen hanya dari produk promo dan dibulatkan seperti RPC', () => {
+    const promo = { type: 'percent_discount', value: 20, product_ids: [ID_A] }
+    const items = [
+      { product_id: ID_A, qty: 2, price: 10000 },
+      { product_id: ID_B, qty: 1, price: 5000 },
+    ]
+    expect(promoSubtotalForItems(promo, items)).toBe(20000)
+    expect(promoDiscountForItems(promo, items)).toBe(4000)
+
+    const rounding = { type: 'percent_discount', value: 15, product_ids: [ID_A] }
+    expect(promoDiscountForItems(rounding, [{ productId: ID_A, qty: 1, price: 9999 }])).toBe(1500)
+  })
+
+  it('hitung harga fix sebagai selisih subtotal promo, tidak pernah negatif', () => {
+    const promo = { type: 'fixed_price', value: 8000, product_ids: [ID_A] }
+    const items = [{ product_id: ID_A, qty: 1, price: 10000 }]
+    expect(promoDiscountForItems(promo, items)).toBe(2000)
+
+    const expensive = { type: 'fixed_price', value: 15000, product_ids: [ID_A] }
+    expect(promoDiscountForItems(expensive, items)).toBe(0)
+  })
+
+  it('batasi diskon pada cap pemanggil dan abaikan tambahan/sub-produk', () => {
+    const promo = { type: 'percent_discount', value: 50, product_ids: [ID_A] }
+    const items = [{ product_id: ID_A, qty: 1, price: 10000, subs: [{ product_id: ID_A, qty: 1, price: 10000 }] }]
+    expect(promoDiscountForItems(promo, items, 3000)).toBe(3000)
+    expect(promoDiscountForItems(promo, [], 3000)).toBe(0)
+    expect(promoDiscountForItems(null, items)).toBe(0)
+    // Sub saja (produk utama tidak ikut promo) tidak menghasilkan diskon.
+    expect(
+      promoDiscountForItems(promo, [
+        { product_id: ID_B, qty: 1, price: 10000, subs: [{ product_id: ID_A, qty: 3, price: 10000 }] },
+      ])
+    ).toBe(0)
   })
 
   it('derives a status the owner can understand', () => {

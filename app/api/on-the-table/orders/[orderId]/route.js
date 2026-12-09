@@ -25,6 +25,49 @@ const ORDER_FIELDS = `
   stores(name)
 `
 
+// Kolom promo (migrasi 0032). Dipakai lebih dulu; bila migrasi belum
+// dijalankan PostgREST menolak seluruh select, jadi loadOrder() jatuh ke
+// ORDER_FIELDS lama. promo_id/customer_phone hanya untuk settlement di
+// server — tidak pernah ikut ke respons (lihat mapping di bawah).
+const ORDER_FIELDS_WITH_PROMO = `
+  id,
+  store_id,
+  table_number,
+  items,
+  subtotal,
+  service_fee,
+  amount,
+  promo_id,
+  promo_discount,
+  customer_phone,
+  promos(name),
+  status,
+  queue_number,
+  xendit_invoice_id,
+  invoice_url,
+  transaction_id,
+  failure_reason,
+  paid_at,
+  created_at,
+  stores(name)
+`
+
+async function loadOrder(supabase, orderId) {
+  const withPromo = await supabase
+    .from('table_orders')
+    .select(ORDER_FIELDS_WITH_PROMO)
+    .eq('id', orderId)
+    .maybeSingle()
+  if (!withPromo?.error) return withPromo.data ?? null
+
+  const legacy = await supabase
+    .from('table_orders')
+    .select(ORDER_FIELDS)
+    .eq('id', orderId)
+    .maybeSingle()
+  return legacy.data ?? null
+}
+
 /**
  * Status pesanan meja untuk halaman pelanggan.
  *
@@ -44,11 +87,7 @@ export async function GET(req, { params }) {
 
   const supabase = createServiceClient()
 
-  let { data: order } = await supabase
-    .from('table_orders')
-    .select(ORDER_FIELDS)
-    .eq('id', orderId)
-    .maybeSingle()
+  let order = await loadOrder(supabase, orderId)
 
   if (!order) {
     return NextResponse.json({ error: 'Pesanan tidak ditemukan' }, { status: 404, headers: NO_STORE })
@@ -63,11 +102,7 @@ export async function GET(req, { params }) {
       const result = await settleTableOrder(supabase, order, invoice)
 
       if (result.status !== order.status) {
-        const { data: fresh } = await supabase
-          .from('table_orders')
-          .select(ORDER_FIELDS)
-          .eq('id', orderId)
-          .maybeSingle()
+        const fresh = await loadOrder(supabase, orderId)
         order = fresh || order
       }
     } else if (invoice && invoice.status === 'EXPIRED') {
@@ -87,6 +122,8 @@ export async function GET(req, { params }) {
       tableNumber: order.table_number,
       items: Array.isArray(order.items) ? order.items : [],
       subtotal: Number(order.subtotal ?? 0),
+      promoDiscount: Number(order.promo_discount ?? 0),
+      promoName: order.promos?.name ?? null,
       serviceFee: Number(order.service_fee ?? 0),
       amount: Number(order.amount ?? 0),
       status: order.status,

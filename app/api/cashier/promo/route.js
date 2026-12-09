@@ -28,16 +28,13 @@ export async function GET(req) {
     return NextResponse.json({ error: 'promoId diperlukan' }, { status: 400, headers: NO_STORE })
   }
 
-  const auth = await authorizeCashier(req, 'id, store_id, stores!inner(pelanggan_enabled)')
+  // Sama seperti daftar promo: validasi promo tidak terikat status
+  // pelanggan_enabled toko.
+  const auth = await authorizeCashier(req)
   if (auth.error) {
     return NextResponse.json({ error: auth.error }, { status: auth.status, headers: NO_STORE })
   }
   const { cashier, supabase } = auth
-
-  const store = cashier.stores || {}
-  if (!store.pelanggan_enabled) {
-    return NextResponse.json({ error: 'Fitur pelanggan tidak aktif' }, { status: 403, headers: NO_STORE })
-  }
 
   // Ambil promo
   const { data: promo, error } = await supabase
@@ -145,16 +142,11 @@ export async function POST(req) {
   if (!promoId) return NextResponse.json({ error: 'promoId diperlukan' }, { status: 400, headers: NO_STORE })
   if (!phone) return NextResponse.json({ error: 'Nomor telepon wajib diisi untuk menggunakan promo' }, { status: 400, headers: NO_STORE })
 
-  const auth = await authorizeCashier(req, 'id, store_id, stores!inner(pelanggan_enabled)')
+  const auth = await authorizeCashier(req)
   if (auth.error) {
     return NextResponse.json({ error: auth.error }, { status: auth.status, headers: NO_STORE })
   }
   const { cashier } = auth
-
-  const store = cashier.stores || {}
-  if (!store.pelanggan_enabled) {
-    return NextResponse.json({ error: 'Fitur pelanggan tidak aktif' }, { status: 403, headers: NO_STORE })
-  }
 
   // Validasi awal saja — kuota baru dikonsumsi di dalam RPC submit_transaction
   // secara atomik dengan transaksi, supaya retry offline tidak membakar kuota.

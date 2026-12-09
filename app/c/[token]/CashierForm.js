@@ -19,6 +19,7 @@ import {
 } from './offlineQueue'
 import { formatDateTimeWib, formatRupiah, normalizePhone, parseRupiah } from '@/lib/format'
 import { discountAmount } from '@/lib/loyalty'
+import { promoDiscountForItems } from '@/lib/promo'
 import { categoryOf, groupProductsByCategory } from '@/lib/catalog'
 
 // Layar yang paling sering dipakai di produk ini, dan sebelumnya yang paling
@@ -155,9 +156,12 @@ export default function CashierForm({
     return Math.round(sum)
   }, [lines, priceOf])
 
-  // Fetch promos when component mounts (only if loyalty/pelanggan is enabled)
+  // Promo TIDAK terikat loyalty/pelanggan_enabled/PRO: promo produk adalah
+  // fitur kasir tersendiri, jadi daftarnya dimuat selama online apa pun
+  // status loyalitas toko. (Dulu fetch ini digate loyaltyEnabled sehingga
+  // promo tidak pernah muncul di toko yang fitur Pelanggannya mati.)
   useEffect(() => {
-    if (!loyaltyEnabled || !isOnline) return
+    if (!isOnline) return
     const controller = new AbortController()
     fetch('/api/cashier/promos', {
       headers: { 'x-cashier-token': token },
@@ -172,7 +176,7 @@ export default function CashierForm({
         // Gagal mengambil promo tidak boleh menghalangi transaksi.
       })
     return () => controller.abort()
-  }, [loyaltyEnabled, isOnline, token])
+  }, [isOnline, token])
 
   // Hasil lookup loyalitas disimpan bersama nomornya, jadi kalau nomor di form
   // berubah hasil lama otomatis tidak terpakai. Tanpa ini perlu setLoyalty(null)
@@ -189,24 +193,17 @@ export default function CashierForm({
   // Estimasi promo (hanya pratinjau UI). Server menghitung ulang secara
   // atomik di submit_transaction() — angka ini hanya untuk menampilkan
   // total yang diharapkan kasir sebelum menekan tombol bayar.
+  // Harga line datang dari katalog (priceOf), bukan line.price — state
+  // keranjang hanya menyimpan {productId, qty}. Hitungan memakai helper
+  // bersama lib/promo.js yang mencerminkan RPC submit_transaction().
   const promoDiscount = (() => {
     if (!selectedPromo || lines.length === 0) return 0
-    const promoProductIds = new Set(selectedPromo.product_ids || [])
-    let promoSubtotal = 0
-    for (const line of lines) {
-      if (promoProductIds.has(line.productId)) {
-        promoSubtotal += line.price * line.qty
-      }
-    }
-    if (selectedPromo.type === 'percent_discount') {
-      const raw = Math.round((promoSubtotal * Number(selectedPromo.value || 0)) / 100)
-      return Math.min(afterLoyalty, Math.max(0, raw))
-    }
-    if (selectedPromo.type === 'fixed_price') {
-      const raw = Math.max(0, promoSubtotal - Number(selectedPromo.value || 0))
-      return Math.min(afterLoyalty, raw)
-    }
-    return 0
+    const items = lines.map((line) => ({
+      productId: line.productId,
+      qty: line.qty,
+      price: priceOf(line.productId),
+    }))
+    return promoDiscountForItems(selectedPromo, items, afterLoyalty)
   })()
 
   const total = Math.max(0, afterLoyalty - promoDiscount)
@@ -437,8 +434,10 @@ export default function CashierForm({
       setMessage({ type: 'error', text: `Uang tidak cukup. Total ${formatRupiah(total)}.` })
       return
     }
-    // Validasi promo: jika promo dipilih dan punya batas pakai, nomor HP wajib diisi
-    if (selectedPromo && selectedPromo.usage_limit_per_phone && !phoneNormalized) {
+    // Validasi promo: submit_transaction() selalu mensyaratkan nomor HP
+    // untuk promo apa pun (promo_usages.phone NOT NULL), bukan hanya promo
+    // berkuota — jadi semua promo yang dipilih mewajibkan nomor HP.
+    if (selectedPromo && !phoneNormalized) {
       setMessage({ type: 'error', text: 'Nomor HP wajib diisi untuk menggunakan promo ini.' })
       return
     }
@@ -786,10 +785,12 @@ export default function CashierForm({
         />
       </div>
 
-      {loyaltyEnabled && (
+      {(loyaltyEnabled || promos.length > 0) && (
         <div className="form-group">
           <label className="label" htmlFor="pos-phone">
-            No. HP Pelanggan (opsional, untuk diskon pelanggan setia)
+            {loyaltyEnabled
+              ? 'No. HP Pelanggan (opsional, untuk diskon pelanggan setia)'
+              : 'No. HP Pelanggan (wajib bila memakai promo)'}
           </label>
           <input
             id="pos-phone"
@@ -808,15 +809,20 @@ export default function CashierForm({
                 ? `${loyaltyFor.name || 'Pelanggan'} - kunjungan ke-${loyaltyFor.visitCount + 1}, dapat diskon ${loyaltyFor.discountPercent}%.`
                 : loyaltyFor?.known
                   ? `${loyaltyFor.name || 'Pelanggan'} - kunjungan ke-${loyaltyFor.visitCount + 1}, ${loyaltyFor.visitsToGo} lagi untuk dapat diskon.`
-                  : phoneNormalized
-                    ? `Pelanggan baru. Diskon setelah ${visitThreshold} kunjungan.`
-                    : 'Diisi kalau pembeli ingin kunjungannya dihitung.'}
+                  : selectedPromo && !loyaltyEnabled
+                    ? 'Nomor HP wajib diisi untuk menggunakan promo.'
+                    : phoneNormalized && loyaltyEnabled
+                      ? `Pelanggan baru. Diskon setelah ${visitThreshold} kunjungan.`
+                      : loyaltyEnabled
+                        ? 'Diisi kalau pembeli ingin kunjungannya dihitung.'
+                        : 'Diisi kalau pembeli memakai promo.'}
           </p>
         </div>
       )}
 
-      {/* Promo selection */}
-      {loyaltyEnabled && promos.length > 0 && (
+      {/* Promo selection — tidak digate loyaltyEnabled lagi: cukup ada
+          promo aktif untuk toko ini (sudah difilter server per periode). */}
+      {promos.length > 0 && (
         <div className="form-group">
           <label className="label" htmlFor="pos-promo">
             Promo (opsional)
@@ -828,7 +834,7 @@ export default function CashierForm({
             onChange={(e) => {
               const promo = promos.find((p) => p.id === e.target.value)
               setSelectedPromo(promo || null)
-              if (promo && promo.usage_limit_per_phone && !phoneNormalized) {
+              if (promo && !phoneNormalized) {
                 setMessage({ type: 'error', text: 'Nomor HP wajib diisi untuk menggunakan promo ini.' })
               } else {
                 setMessage(null)
@@ -845,8 +851,7 @@ export default function CashierForm({
           </select>
           {selectedPromo && (
             <p style={{ margin: '6px 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-              Promo: {selectedPromo.name}
-              {selectedPromo.usage_limit_per_phone ? ' (wajib nomor HP)' : ''}
+              Promo: {selectedPromo.name} (wajib nomor HP)
             </p>
           )}
         </div>

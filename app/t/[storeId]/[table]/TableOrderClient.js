@@ -3,7 +3,8 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search, X, Plus, Minus, ShoppingBag } from 'lucide-react'
-import { formatRupiah } from '@/lib/format'
+import { formatRupiah, normalizePhone } from '@/lib/format'
+import { promoDiscountForItems } from '@/lib/promo'
 import { categoryOf, groupProductsByCategory } from '@/lib/catalog'
 import styles from './tableOrder.module.css'
 
@@ -21,6 +22,7 @@ export default function TableOrderClient({
   tableNumber,
   tableLabel,
   products,
+  promos = [],
   serviceFee = 0,
 }) {
   const router = useRouter()
@@ -29,6 +31,8 @@ export default function TableOrderClient({
   const [sheetOpen, setSheetOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [selectedPromoId, setSelectedPromoId] = useState('')
+  const [customerPhone, setCustomerPhone] = useState('')
 
   const menu = useMemo(
     () => (products || []).filter((p) => !p.is_sub_product),
@@ -72,7 +76,25 @@ export default function TableOrderClient({
   const itemCount = lines.reduce((sum, line) => sum + line.qty, 0)
   const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0)
   const fee = itemCount > 0 ? Number(serviceFee || 0) : 0
-  const total = subtotal + fee
+
+  // Promo: pratinjau saja — server menghitung ulang dari katalog dan brutal
+  // menolak promo yang tidak berlaku (lihat POST /api/on-the-table/orders).
+  // submit_transaction() selalu mensyaratkan nomor HP untuk promo, jadi
+  // nomor HP wajib diisi setiap kali promo dipilih.
+  const selectedPromo = (promos || []).find((p) => p.id === selectedPromoId) || null
+  const phoneNormalized = normalizePhone(customerPhone)
+  const promoDiscount = selectedPromo
+    ? promoDiscountForItems(
+        selectedPromo,
+        lines.map((line) => ({
+          product_id: line.product.id,
+          qty: line.qty,
+          price: Number(line.product.price) || 0,
+        })),
+        subtotal
+      )
+    : 0
+  const total = Math.max(0, subtotal - promoDiscount) + fee
 
   const add = (product) => {
     const stock = stockOf(product)
@@ -100,6 +122,10 @@ export default function TableOrderClient({
 
   const checkout = async () => {
     if (itemCount === 0) return
+    if (selectedPromo && !phoneNormalized) {
+      setError('Nomor HP wajib diisi untuk menggunakan promo.')
+      return
+    }
     setLoading(true)
     setError(null)
 
@@ -111,6 +137,9 @@ export default function TableOrderClient({
           storeId: store.id,
           tableNumber,
           items: lines.map((line) => ({ product_id: line.product.id, qty: line.qty })),
+          ...(selectedPromo
+            ? { promoId: selectedPromo.id, customerPhone: phoneNormalized }
+            : {}),
         }),
       })
 
@@ -359,6 +388,67 @@ export default function TableOrderClient({
                   <span className={styles.linePrice}>{formatRupiah(line.lineTotal)}</span>
                 </div>
               ))}
+
+              {promos.length > 0 && (
+                <div className={styles.promoBlock}>
+                  <label className={styles.promoLabel} htmlFor="table-promo">
+                    Promo (opsional)
+                  </label>
+                  <select
+                    id="table-promo"
+                    className={styles.promoInput}
+                    value={selectedPromoId}
+                    onChange={(event) => {
+                      setSelectedPromoId(event.target.value)
+                      setError(null)
+                    }}
+                    disabled={loading}
+                  >
+                    <option value="">-- Pilih promo --</option>
+                    {promos.map((promo) => (
+                      <option key={promo.id} value={promo.id}>
+                        {promo.name} (
+                        {promo.type === 'fixed_price'
+                          ? `Harga Fix ${formatRupiah(promo.value)}`
+                          : `Diskon ${promo.value}%`}
+                        )
+                        {promo.usage_limit_per_phone
+                          ? ` - max ${promo.usage_limit_per_phone}x per HP`
+                          : ''}
+                      </option>
+                    ))}
+                  </select>
+                  {selectedPromo && (
+                    <>
+                      <label className={styles.promoLabel} htmlFor="table-promo-phone">
+                        No. HP (wajib untuk promo)
+                      </label>
+                      <input
+                        id="table-promo-phone"
+                        className={styles.promoInput}
+                        type="tel"
+                        inputMode="numeric"
+                        value={customerPhone}
+                        onChange={(event) => {
+                          setCustomerPhone(event.target.value)
+                          setError(null)
+                        }}
+                        maxLength={20}
+                        placeholder="08xxxxxxxxxx"
+                        disabled={loading}
+                      />
+                      {customerPhone && !phoneNormalized && (
+                        <p className={styles.promoHint}>Nomor belum lengkap.</p>
+                      )}
+                      {promoDiscount > 0 && (
+                        <p className={styles.promoHint}>
+                          Promo {selectedPromo.name}: hemat {formatRupiah(promoDiscount)}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className={styles.summary}>
@@ -366,6 +456,12 @@ export default function TableOrderClient({
                 <span>Subtotal</span>
                 <span>{formatRupiah(subtotal)}</span>
               </div>
+              {promoDiscount > 0 && (
+                <div className={styles.summaryRow}>
+                  <span>Promo {selectedPromo?.name}</span>
+                  <span>-{formatRupiah(promoDiscount)}</span>
+                </div>
+              )}
               <div className={styles.summaryRow}>
                 <span>Biaya layanan</span>
                 <span>{formatRupiah(fee)}</span>

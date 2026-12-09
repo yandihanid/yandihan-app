@@ -47,11 +47,27 @@ export async function POST(req) {
   if (isTableInvoiceExternalId(body.external_id)) {
     const orderId = tableOrderIdFromInvoice(body.external_id)
 
-    const { data: tableOrder } = await service
+    // Kolom promo (migrasi 0032) ikut dibaca supaya settlement bisa
+    // meneruskannya ke submit_transaction. Bila migrasi belum dijalankan,
+    // select tersebut gagal total — ulangi dengan daftar kolom lama agar
+    // settlement pesanan tanpa promo tetap berjalan.
+    const tableOrderFields =
+      'id, store_id, table_number, items, subtotal, service_fee, amount, status, queue_number, transaction_id, xendit_invoice_id, promo_id, promo_discount, customer_phone'
+    const tableOrderFieldsLegacy =
+      'id, store_id, table_number, items, subtotal, service_fee, amount, status, queue_number, transaction_id, xendit_invoice_id'
+    let tableOrderRes = await service
       .from('table_orders')
-      .select('id, store_id, table_number, items, subtotal, service_fee, amount, status, queue_number, transaction_id, xendit_invoice_id')
+      .select(tableOrderFields)
       .eq('id', orderId)
       .maybeSingle()
+    if (tableOrderRes.error) {
+      tableOrderRes = await service
+        .from('table_orders')
+        .select(tableOrderFieldsLegacy)
+        .eq('id', orderId)
+        .maybeSingle()
+    }
+    const tableOrder = tableOrderRes.data
 
     if (!tableOrder) {
       console.warn('Notifikasi Xendit untuk pesanan meja yang tidak dikenal', { orderId })
