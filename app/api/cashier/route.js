@@ -8,7 +8,8 @@ import { checkRateLimit, tooManyRequests, clientIp } from '@/lib/rateLimit'
 //   * ada rate limit -- sebelumnya token bisa di-brute-force tanpa batas
 //   * select menyertakan require_customer_name dan waiting_list_enabled.
 //     Tanpa itu toggle di halaman settings tidak pernah berefek (temuan B8)
-//   * device binding tidak bisa lagi dilewati dengan menghilangkan deviceId
+//   * akses layar kasir ditegakkan sesi login per akun (lib/cashierAuth.js),
+//     bukan pengikatan perangkat
 //   * .single() -> .maybeSingle() supaya token tak dikenal bukan error 500
 
 const STORE_FIELDS =
@@ -77,8 +78,8 @@ export async function GET(req) {
     }
   }
 
-  // device_id tidak perlu dikirim balik ke browser, dan token link memang tidak
-  // pernah ada di select ini.
+  // Token link tidak ikut terkirim balik ke browser di select ini; yang
+  // dikembalikan hanya profil kasir yang sesi loginnya sudah terverifikasi.
   return NextResponse.json(
     {
       id: cashier.id,

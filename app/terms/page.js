@@ -94,25 +94,28 @@ export default function TermsPage() {
 
         <h2>3. Link kasir</h2>
         <p>
-          Kasir tidak punya akun sendiri. Anda membuat kasir di dashboard, lalu
-          membagikan satu tautan rahasia kepadanya. Siapa pun yang memegang tautan itu
-          bisa mencatat penjualan atas nama toko Anda tanpa perlu masuk. Karena itu:
+          Setiap kasir punya akun sendiri (username dan kata sandi) yang Anda buat
+          di dashboard, dan semua kasir membuka layar yang sama lewat satu tautan
+          toko. Tautan itu hanya alamat layarnya: tanpa login akun kasir yang sah,
+          tautan saja tidak bisa dipakai mencatat penjualan. Karena itu:
         </p>
         <ul>
-          <li>Bagikan tautan kasir hanya kepada orang yang Anda percaya.</li>
+          <li>Bagikan tautan dan akun kasir hanya kepada orang yang Anda percaya.</li>
           <li>
             Kasir wajib login dengan username dan kata sandi akunnya di tautan itu.
             Tanpa login yang sah, tautan saja tidak bisa dipakai mencatat penjualan.
           </li>
           <li>
-            Kalau sebuah tautan bocor atau perangkat kasir hilang, hapus kasir itu dari
-            dashboard. Tautan lamanya langsung mati.
+            Kalau tautan atau akun kasir bocor, atau perangkat kasir hilang, atur
+            ulang kata sandi atau hapus akun kasir itu dari dashboard — sesi
+            loginnya langsung dicabut. Ganti tautan lewat &ldquo;Ganti link&rdquo; di
+            Pengaturan bila tautan lamanya mungkin sudah tersebar.
           </li>
         </ul>
         <p>
-          Transaksi yang tercatat lewat tautan kasir dianggap sebagai transaksi toko
-          Anda. Kami tidak bisa membedakan kasir yang sah dari orang yang mendapat
-          tautannya dari kasir Anda.
+          Transaksi yang tercatat dengan akun kasir toko Anda dianggap sebagai
+          transaksi toko Anda, termasuk bila kredensial akun itu dipakai orang lain
+          karena dibagikan oleh kasir Anda sendiri.
         </p>
 
         <h2>4. Paket dan pembayaran</h2>

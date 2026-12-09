@@ -168,8 +168,8 @@ const FEATURES = [
 /**
  * FAQ. Setiap jawaban di bawah ini saya cocokkan dulu ke kode yang
  * menegakkannya -- daftar sebelumnya menjanjikan APK Android (berkasnya keluar
- * dari repo) dan menjual Device Binding sebagai fitur PRO (sebenarnya aktif di
- * semua paket, app/api/cashier/route.js:55-75, tanpa pemeriksaan tier).
+ * dari repo) dan menjual Device Binding sebagai fitur PRO (tidak ada penegakan
+ * pengikatan perangkat di kode; kontrol akses aktualnya login kasir per akun).
  *
  * Yang SENGAJA belum disebut: memutar/mencabut token kasir. Fungsinya sudah ada
  * (app/dashboard/settings/actions.js rotateCashierToken) tapi belum ada tombol

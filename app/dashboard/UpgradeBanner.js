@@ -9,9 +9,9 @@ import { formatRupiah } from '@/lib/format'
 // banner ini menjanjikan "Rp 189.000 / bulan" sementara app/api/payment/route.js
 // menagih PRO_PRICE_IDR -- dua angka berbeda untuk satu produk, di layar yang
 // justru dipakai orang untuk memutuskan membeli. Daftar fiturnya juga diperbaiki:
-// "Device Binding" bukan pembeda PRO (pengikatan perangkat aktif di semua paket,
-// app/api/cashier/route.js:59-70), dan "transaksi tanpa batas" sekarang berlaku
-// di paket GRATIS juga.
+// klaim device binding dihapus karena tidak ada penegakan pengikatan perangkat
+// di kode (kontrol aksesnya login kasir per akun), dan "transaksi tanpa batas"
+// sekarang berlaku di paket GRATIS juga.
 
 // --- Order tertunda --------------------------------------------------------
 // localStorage dijadikan SATU-SATUNYA sumber kebenaran untuk "ada pembayaran

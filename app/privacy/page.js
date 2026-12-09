@@ -40,7 +40,7 @@ export const metadata = {
   },
 }
 
-const LAST_UPDATED = '10 Oktober 2026'
+const LAST_UPDATED = '9 Desember 2026'
 
 export default function PrivacyPage() {
   const mailto = supportMailto('Pertanyaan Kebijakan Privasi')
@@ -74,7 +74,8 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong>Data operasional.</strong> Produk (nama, harga, stok), kasir (nama,
-          tautan rahasianya, dan penanda perangkat yang terikat padanya), serta transaksi (waktu, produk dan jumlahnya,
+          username, kata sandi login yang disimpan dalam bentuk hash, dan tautan
+          rahasia toko), serta transaksi (waktu, produk dan jumlahnya,
           nominal, metode pembayaran, uang yang diterima dan kembaliannya, diskon, dan
           status).
         </p>
@@ -202,10 +203,11 @@ export default function PrivacyPage() {
           akun, tidak lebih.
         </p>
         <p>
-          Halaman kasir juga menyimpan beberapa data di perangkat kasir: penanda
-          perangkat untuk pengikatan tautan, dan antrean transaksi yang belum terkirim
-          saat internet mati. Data itu berada di perangkat itu sendiri dan terhapus
-          ketika data situs dibersihkan dari peramban.
+          Halaman kasir juga menyimpan beberapa data di perangkat kasir: metadata
+          toko dan kasir yang terakhir dibuka (supaya nama toko tetap bisa
+          ditampilkan saat offline), pilihan printer thermal, dan antrean transaksi
+          yang belum terkirim saat internet mati. Data itu berada di perangkat itu
+          sendiri dan terhapus ketika data situs dibersihkan dari peramban.
         </p>
 
         <h2>8. Berapa lama data disimpan</h2>

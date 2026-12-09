@@ -1,6 +1,6 @@
 // KEAMANAN (temuan A4): halaman ini PUBLIK — link struk dibagikan ke pembeli.
-// Query harus tetap berupa allowlist kolom agar token kasir, device binding, dan
-// PII pelanggan tidak pernah ikut terbaca atau ter-serialize ke HTML.
+// Query harus tetap berupa allowlist kolom agar token kasir, kredensial sesi
+// kasir, dan PII pelanggan tidak pernah ikut terbaca atau ter-serialize ke HTML.
 import { createServiceClient } from '@/utils/supabase/service'
 import { createReceiptDisplayUrl } from '@/lib/receipts'
 import { formatDateTimeWib, formatRupiah, shortTxNumber } from '@/lib/format'

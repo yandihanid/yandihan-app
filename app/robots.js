@@ -22,7 +22,8 @@ import { SITE_URL } from '@/lib/site'
  *
  * Catatan: robots.txt adalah permintaan, bukan penjaga. Ia mencegah halaman
  * MUNCUL DI PENCARIAN, bukan mencegah orang membuka URL-nya. Pertahanan
- * sebenarnya untuk /c/ adalah token acak 24 byte + pengikatan perangkat.
+ * sebenarnya untuk /c/ adalah token acak 24 byte + login kasir per akun
+ * (username & kata sandi dengan sesi HttpOnly).
  */
 export default function robots() {
   return {

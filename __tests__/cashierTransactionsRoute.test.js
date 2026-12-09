@@ -51,8 +51,7 @@ function request({ session = 'valid-session' } = {}) {
 function authorizedSupabase() {
   const upload = vi.fn().mockResolvedValue({ error: null })
   const remove = vi.fn().mockResolvedValue({ error: null })
-  const getPublicUrl = vi.fn(() => ({ data: { publicUrl: 'https://example.test/receipt.jpg' } }))
-  const fromStorage = vi.fn(() => ({ upload, remove, getPublicUrl }))
+  const fromStorage = vi.fn(() => ({ upload, remove }))
   return {
     supabase: { storage: { from: fromStorage } },
     upload,
