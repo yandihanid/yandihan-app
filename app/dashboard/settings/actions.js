@@ -11,7 +11,7 @@ import { revalidatePath } from 'next/cache'
 import { randomBytes } from 'node:crypto'
 import { requireStoreOwnership, requireCashierOwnership, requireUser } from '@/lib/dal'
 import { normalizePhone } from '@/lib/format'
-import { maxCashiers, planTier } from '@/lib/plan'
+import { maxCashiers, planTier, trialEndFrom } from '@/lib/plan'
 import { hashPassword } from '@/lib/password'
 import { normalizeUsername, validatePassword, validateUsername } from '@/lib/cashierAccount'
 import { deleteCashierSessionsForCashier, deleteCashierSessionsForStore } from '@/lib/cashierAuth'
@@ -101,6 +101,11 @@ export async function updateStore(formData) {
   // Id toko baru dihasilkan PostgreSQL saat INSERT, jadi kode tidak bisa
   // diturunkan dari id di sisi app; buat sendiri dan coba kembali kalau
   // tabrakan unik.
+  //
+  // Toko baru langsung mendapat uji coba PRO 30 hari (migrasi 0033). Nilai
+  // ditulis eksplisit di sini supaya perilakunya tidak bergantung pada DEFAULT
+  // kolom yang bisa berbeda antara database lama dan baru.
+  const trialEnd = trialEndFrom()
   let insertErr
   for (let attempt = 0; attempt < 5; attempt++) {
     const { error } = await supabase.from('stores').insert({
@@ -108,6 +113,9 @@ export async function updateStore(formData) {
       user_id: user.id,
       unique_code: generateStoreCode(),
       cashier_token: generateCashierToken(),
+      subscription_tier: 'PRO',
+      subscription_end_date: trialEnd,
+      trial_ends_at: trialEnd,
     })
     if (!error) break
     insertErr = error

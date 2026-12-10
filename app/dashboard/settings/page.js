@@ -224,9 +224,9 @@ export default async function SettingsPage() {
               <AddCashierForm storeId={store.id} isPro={pro} remaining={remaining} />
             ) : (
               <Alert variant="info" live={false} className="settings-quota">
-                <strong>Kuota akun kasir paket GRATIS sudah terpakai.</strong>
+                <strong>Kuota akun kasir sudah terpakai.</strong>
                 <span>
-                  Paket GRATIS mendukung 1 akun kasir. Upgrade ke PRO untuk menambahkan akun
+                  Akun tanpa PRO aktif mendukung 1 akun kasir. Upgrade ke PRO untuk menambahkan akun
                   sebanyak kebutuhan tim — semuanya tetap memakai satu link toko.
                 </span>
                 <Button href="/dashboard/billing" size="sm">

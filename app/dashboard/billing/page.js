@@ -5,6 +5,9 @@ import {
   planTier,
   isPro,
   hasOnTableFeature,
+  isTrialActive,
+  hasTrialEnded,
+  trialDaysLeft,
   PRO_PRICE_IDR,
   PRO_ANNUAL_PRICE_IDR,
 } from '@/lib/plan'
@@ -43,6 +46,9 @@ export default async function BillingPage() {
 
   const tier = planTier(store)
   const activePro = isPro(store)
+  const trialActive = isTrialActive(store)
+  const trialEnded = hasTrialEnded(store)
+  const trialLeft = trialDaysLeft(store)
   const expiryDate = store.subscription_end_date ? new Date(store.subscription_end_date) : null
 
   // Rekonsiliasi & pembersihan order berjalan SETELAH respons terkirim.
@@ -80,6 +86,9 @@ export default async function BillingPage() {
         storeId={store.id}
         subscriptionTier={tier}
         subscriptionEndDate={store.subscription_end_date}
+        trialEndDate={trialActive ? store.trial_ends_at : null}
+        trialDaysLeft={trialLeft}
+        trialEnded={trialEnded}
         onTableEnabled={hasOnTableFeature(store)}
         onTableUntil={store.on_table_until || null}
       />
@@ -98,7 +107,13 @@ export default async function BillingPage() {
                 borderRadius: '99px',
               }}
             >
-              {activePro ? 'YANDIHAN PRO' : 'GRATIS'}
+              {trialActive
+                ? 'UJI COBA PRO'
+                : activePro
+                  ? 'YANDIHAN PRO'
+                  : trialEnded
+                    ? 'UJI COBA BERAKHIR'
+                    : 'GRATIS'}
             </span>
           </div>
 
@@ -107,11 +122,13 @@ export default async function BillingPage() {
               <Clock size={16} color="var(--primary-color)" />
               <span>
                 <strong>
-                  {expiryDate
-                    ? expiryDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
-                    : activePro
-                    ? 'Aktif Permanen'
-                    : 'Selamanya'}
+                  {trialActive
+                    ? `Uji coba berakhir ${expiryDate ? expiryDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-'} (${trialLeft} hari lagi)`
+                    : expiryDate
+                      ? expiryDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+                      : activePro
+                        ? 'Aktif Permanen'
+                        : 'Masa uji coba sudah berakhir'}
                 </strong>
               </span>
             </div>

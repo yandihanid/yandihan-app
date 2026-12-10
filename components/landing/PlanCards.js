@@ -6,7 +6,7 @@ import {
   ON_TABLE_ADDON_PRICE_IDR,
   PRO_ON_TABLE_MONTHLY_PRICE_IDR,
 } from '@/lib/plan'
-import { FREE_FEATURES, ON_TABLE_ADDON_FEATURES, PRO_FEATURES } from '@/lib/plans.content'
+import { TRIAL_FEATURES, ON_TABLE_ADDON_FEATURES, PRO_FEATURES } from '@/lib/plans.content'
 import { formatRupiah } from '@/lib/format'
 
 /**
@@ -19,23 +19,24 @@ export default function PlanCards({ headingLevel: H = 'h3' }) {
   return (
     <div className="lp-plans">
       <article className="lp-plan">
-        <span className="lp-plan-tag">GRATIS</span>
+        <span className="lp-plan-tag">UJI COBA</span>
         <H className="lp-plan-price">
-          Rp 0 <span className="lp-plan-period">/ selamanya</span>
+          Rp 0 <span className="lp-plan-period">/ 30 hari pertama</span>
         </H>
         <p className="lp-plan-desc">
-          Cukup untuk warung, kedai, atau toko yang dijaga sendiri. Tanpa kartu kredit, tanpa masa
-          percobaan yang habis.
+          Coba semua fitur PRO gratis selama 30 hari. Tanpa kartu kredit dan tanpa
+          perpanjangan otomatis — setelah itu putuskan mau berlangganan atau lanjut
+          dengan batas 1 kasir.
         </p>
 
         <ul className="lp-plan-list">
-          {FREE_FEATURES.map((f) => (
+          {TRIAL_FEATURES.map((f) => (
             <FeatureItem key={f.label} feature={f} color="var(--success-color)" />
           ))}
         </ul>
 
         <Link href="/signup" className="btn btn-secondary lp-plan-cta">
-          Mulai Gratis
+          Mulai Uji Coba 30 Hari
         </Link>
       </article>
 

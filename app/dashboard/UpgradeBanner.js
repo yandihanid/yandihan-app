@@ -76,6 +76,9 @@ export default function UpgradeBanner({
   storeId,
   subscriptionTier,
   subscriptionEndDate,
+  trialEndDate = null,
+  trialDaysLeft = 0,
+  trialEnded = false,
   onTableEnabled = false,
   onTableUntil = null,
 }) {
@@ -302,6 +305,87 @@ export default function UpgradeBanner({
       )
     }
 
+    // Uji coba 30 hari: tampilkan hitung mundur dan tombol berlangganan
+    // SELALU (bukan hanya 7 hari terakhir), karena setelah habis fitur PRO
+    // terkunci. Add-on tidak ditawarkan di sini: umurnya mengikuti PRO dan
+    // akan mati bersama uji coba bila tidak berlangganan.
+    if (trialEndDate) {
+      const trialExpiry = new Date(trialEndDate)
+
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          {statusMessage}
+          {pendingNotice}
+
+          <div style={{
+            padding: '1rem 1.5rem',
+            backgroundColor: '#eef2ff',
+            borderRadius: '12px',
+            border: '1px solid #c7d2fe',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '1rem'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <span style={{ fontSize: '1.5rem' }}>🎁</span>
+              <div>
+                <p style={{ margin: 0, fontWeight: '700', color: '#3730a3' }}>
+                  Masa Uji Coba PRO — {trialDaysLeft} hari lagi
+                </p>
+                <p style={{ margin: 0, fontSize: '0.875rem', color: '#4338ca' }}>
+                  Semua fitur PRO aktif hingga{' '}
+                  <strong>
+                    {trialExpiry.toLocaleDateString('id-ID', {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                    })}
+                  </strong>
+                  . Setelah itu kasir kembali dibatasi 1 akun dan fitur premium terkunci.
+                </p>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button
+                onClick={() => handleUpgrade('monthly')}
+                disabled={loading}
+                style={{
+                  backgroundColor: '#4338ca',
+                  color: 'white',
+                  border: 'none',
+                  padding: '0.5rem 1rem',
+                  borderRadius: '99px',
+                  fontWeight: '700',
+                  cursor: 'pointer',
+                  fontSize: '0.85rem'
+                }}
+              >
+                {loading ? '...' : `Berlangganan ${formatRupiah(PRO_PRICE_IDR)}/bln`}
+              </button>
+              <button
+                onClick={() => handleUpgrade('annual')}
+                disabled={loading}
+                style={{
+                  backgroundColor: '#fff',
+                  color: '#4338ca',
+                  border: '1px solid #4338ca',
+                  padding: '0.5rem 1rem',
+                  borderRadius: '99px',
+                  fontWeight: '700',
+                  cursor: 'pointer',
+                  fontSize: '0.85rem'
+                }}
+              >
+                {loading ? '...' : `1 Tahun ${formatRupiah(PRO_ANNUAL_PRICE_IDR)}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )
+    }
+
     const expiry = new Date(subscriptionEndDate)
     const now = new Date()
     const daysLeft = Math.ceil((expiry - now) / (1000 * 60 * 60 * 24))
@@ -399,11 +483,16 @@ export default function UpgradeBanner({
       }}>
         <div style={{ position: 'absolute', right: '-20px', top: '-20px', width: '150px', height: '150px', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: '50%', filter: 'blur(20px)' }}></div>
         <h3 style={{ fontSize: '1.25rem', fontWeight: '700', margin: 0, position: 'relative', zIndex: 10 }}>
-          Upgrade ke Yandihan PRO ✨
+          {trialEnded ? 'Masa uji coba 30 hari sudah berakhir' : 'Upgrade ke Yandihan PRO ✨'}
         </h3>
         <p style={{ margin: 0, fontSize: '0.95rem', opacity: 0.9, position: 'relative', zIndex: 10, maxWidth: '600px', lineHeight: 1.6 }}>
-          Kasir tanpa batas, program loyalitas pelanggan, dan laporan lanjutan. Hanya
-          <strong>{formatRupiah(PRO_PRICE_IDR)} / bulan</strong>, tanpa penagihan otomatis.
+          {trialEnded
+            ? 'Transaksi dan data Anda tetap aman, tetapi kasir kembali dibatasi 1 akun serta fitur loyalitas dan On the Table terkunci. Berlangganan untuk membuka semuanya lagi.'
+            : 'Kasir tanpa batas, program loyalitas pelanggan, dan laporan lanjutan. Hanya'}
+          {!trialEnded && (
+            <strong> {formatRupiah(PRO_PRICE_IDR)} / bulan</strong>
+          )}
+          {!trialEnded && ', tanpa penagihan otomatis.'}
         </p>
         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
           <button

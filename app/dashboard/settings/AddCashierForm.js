@@ -37,8 +37,8 @@ export default function AddCashierForm({ storeId, isPro, remaining }) {
             {isPro
               ? 'Paket PRO: tambahkan akun sebanyak kebutuhan tim.'
               : remaining > 0
-                ? 'Paket GRATIS: satu akun kasir. Upgrade ke PRO untuk menambah lagi.'
-                : 'Kuota akun kasir paket GRATIS sudah terpakai.'}
+                ? 'Satu akun kasir tersedia. Upgrade ke PRO untuk menambah lagi.'
+                : 'Kuota akun kasir sudah terpakai.'}
           </p>
         </div>
       </div>

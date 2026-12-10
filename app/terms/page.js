@@ -54,9 +54,9 @@ export default function TermsPage() {
           <p>
             Ringkasnya: {SITE_NAME} adalah aplikasi kasir dan laporan penjualan. Anda
             memakainya untuk usaha Anda sendiri, Anda yang bertanggung jawab atas data
-            yang Anda masukkan dan atas siapa saja yang Anda beri link kasir. Paket
-            gratis boleh dipakai selamanya. Paket PRO dibayar per bulan dan tidak
-            memperpanjang sendiri tanpa Anda bayar lagi.
+            yang Anda masukkan dan atas siapa saja yang Anda beri link kasir. Toko baru
+            mendapat uji coba semua fitur PRO selama 30 hari. Paket PRO dibayar per bulan
+            dan tidak memperpanjang sendiri tanpa Anda bayar lagi.
           </p>
         </div>
 
@@ -120,10 +120,12 @@ export default function TermsPage() {
 
         <h2>4. Paket dan pembayaran</h2>
         <p>
-          Paket GRATIS bisa dipakai selamanya, tanpa batas jumlah transaksi, dengan satu
-          slot kasir. Paket PRO berbiaya {formatRupiah(PRO_PRICE_IDR)} per 30 hari dan
-          menambah kasir tanpa batas, program loyalitas pelanggan, serta laporan
-          lanjutan. Rincian per paket ada di <Link href="/pricing">halaman harga</Link>.
+          Toko baru mendapat uji coba gratis selama 30 hari dengan semua fitur PRO
+          terbuka. Setelah uji coba berakhir tanpa berlangganan, akun tetap bisa
+          dipakai untuk transaksi dengan satu slot kasir; fitur premium seperti kasir
+          tambahan, program loyalitas, laporan lanjutan, dan On the Table terkunci.
+          Paket PRO berbiaya {formatRupiah(PRO_PRICE_IDR)} per 30 hari dan membuka
+          semuanya kembali. Rincian per paket ada di <Link href="/pricing">halaman harga</Link>.
         </p>
         <ul>
           <li>
@@ -141,9 +143,10 @@ export default function TermsPage() {
             digital Anda tidak pernah melewati server kami.
           </li>
           <li>
-            Saat masa aktif PRO berakhir, akun Anda kembali ke paket GRATIS. Data Anda
-            tidak dihapus, dan tautan kasir yang sudah ada tetap berfungsi; yang berhenti
-            adalah diskon loyalitas dan kemampuan menambah kasir baru.
+            Saat masa aktif PRO atau uji coba 30 hari berakhir, akun Anda turun ke
+            batas satu kasir. Data Anda tidak dihapus, dan tautan kasir yang sudah ada
+            tetap berfungsi; yang berhenti adalah diskon loyalitas dan kemampuan
+            menambah kasir baru.
           </li>
         </ul>
         <p>

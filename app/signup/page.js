@@ -9,7 +9,7 @@ import SignUpForm from './SignUpForm'
  */
 export const metadata = {
   title: 'Daftar',
-  description: `Buat akun ${SITE_NAME} gratis: catat penjualan dari HP, stok berkurang otomatis, laporan harian siap dibaca.`,
+  description: `Buat akun ${SITE_NAME} dan coba semua fitur PRO gratis 30 hari: catat penjualan dari HP, stok berkurang otomatis, laporan harian siap dibaca.`,
   robots: { index: false, follow: false },
 }
 
@@ -23,7 +23,7 @@ export default function SignUpPage() {
       <div className="card auth-card animate-fade-in">
         <div className="auth-head">
           <h1>Buat Akun</h1>
-          <p>Gratis, tanpa batas jumlah transaksi</p>
+          <p>Uji coba gratis 30 hari, semua fitur PRO</p>
         </div>
 
         <SignUpForm />

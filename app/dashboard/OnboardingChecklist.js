@@ -54,7 +54,7 @@ export default function OnboardingChecklist({
     },
     {
       title: 'Tambah akun kasir',
-      desc: 'Satu link toko, akun login berbeda untuk tiap kasir. Paket GRATIS: 1 akun; PRO: bebas.',
+      desc: 'Satu link toko, akun login berbeda untuk tiap kasir. Saat uji coba 30 hari atau PRO: bebas; setelah uji coba: 1 akun.',
       done: cashierCount > 0,
       cta: { label: 'Tambah Akun Kasir', href: '/dashboard/settings' },
     },

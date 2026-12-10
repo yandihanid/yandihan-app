@@ -22,7 +22,7 @@ import { SITE_NAME } from '@/lib/site'
  */
 export const metadata = {
   title: 'Harga & Paket',
-  description: `Paket GRATIS ${SITE_NAME}: transaksi tanpa batas untuk 1 kasir, selamanya. Paket PRO ${formatRupiah(PRO_PRICE_IDR)}/bulan untuk kasir tanpa batas, program loyalitas, dan laporan lanjutan.`,
+  description: `Uji coba ${SITE_NAME} 30 hari gratis dengan semua fitur PRO. Setelah itu ${formatRupiah(PRO_PRICE_IDR)}/bulan untuk kasir tanpa batas, program loyalitas, dan laporan lanjutan.`,
   alternates: { canonical: '/pricing' },
   openGraph: {
     type: 'website',
@@ -30,7 +30,7 @@ export const metadata = {
     url: '/pricing',
     siteName: SITE_NAME,
     title: `Harga & Paket | ${SITE_NAME}`,
-    description: `Mulai gratis tanpa batas transaksi. PRO ${formatRupiah(PRO_PRICE_IDR)}/bulan.`,
+    description: `Coba semua fitur PRO gratis 30 hari. Setelah itu ${formatRupiah(PRO_PRICE_IDR)}/bulan.`,
   },
 }
 
@@ -38,14 +38,14 @@ const DETAILS = [
   {
     icon: Users,
     tone: 'lp-icon-blue',
-    title: 'Apa arti "1 kasir" di paket gratis?',
-    desc: 'Satu slot link kasir web aktif yang dapat dibuka langsung dari browser HP atau tablet karyawan. Anda sendiri sebagai pemilik tetap bisa membuka dashboard dari perangkat mana saja.',
+    title: 'Apa yang terjadi setelah uji coba 30 hari?',
+    desc: 'Selama 30 hari pertama semua fitur PRO terbuka: kasir tanpa batas, program loyalitas, dan laporan lanjutan. Setelahnya, tanpa berlangganan, akun tetap bisa dipakai untuk transaksi dengan 1 akun kasir; fitur premium terkunci sampai Anda berlangganan.',
   },
   {
     icon: Package,
     tone: 'lp-icon-green',
     title: 'Kalau langganan PRO habis, data saya hilang?',
-    desc: 'Tidak. Transaksi, produk, pelanggan, dan link kasir yang sudah ada tetap utuh dan tetap bisa dipakai. Yang berhenti: diskon loyalitas tidak lagi diterapkan, dan Anda tidak bisa menambah kasir baru selama masih di paket GRATIS. Perpanjang, dan keduanya aktif kembali.',
+    desc: 'Tidak. Transaksi, produk, pelanggan, dan link kasir yang sudah ada tetap utuh dan tetap bisa dipakai. Yang berhenti: diskon loyalitas tidak lagi diterapkan, dan Anda tidak bisa menambah kasir baru. Perpanjang, dan keduanya aktif kembali.',
   },
   {
     icon: ShieldCheck,
@@ -58,14 +58,14 @@ const DETAILS = [
 const BILLING_FAQ = [
   {
     q: 'Apakah ada kontrak atau minimal langganan?',
-    a: 'Tidak ada. PRO dibayar per 30 hari dan tidak diperpanjang otomatis, jadi tidak ada tagihan yang datang tanpa Anda minta. Kalau tidak diperpanjang, akun Anda kembali ke paket GRATIS dengan seluruh datanya tetap ada.',
+    a: 'Tidak ada. Uji coba 30 hari gratis dan PRO dibayar per 30 hari tanpa perpanjangan otomatis, jadi tidak ada tagihan yang datang tanpa Anda minta. Kalau tidak diperpanjang, akun turun ke batas 1 kasir dengan seluruh datanya tetap ada.',
   },
   {
-    q: 'Bisa coba PRO dulu sebelum bayar?',
-    a: 'Paket GRATIS bukan masa percobaan yang habis, jadi Anda bisa memakai alur kasir, produk, stok, struk, dan laporan omzet selama yang Anda mau tanpa membayar. Yang perlu PRO hanya kasir kedua dan seterusnya, program loyalitas, serta laporan lanjutan.',
+    q: 'Apakah uji coba 30 hari benar-benar gratis?',
+    a: 'Ya. Tidak perlu kartu kredit dan tidak ada penagihan otomatis. Selama 30 hari semua fitur PRO terbuka, jadi Anda bisa mencoba kasir tanpa batas, loyalitas, dan laporan lanjutan sebelum memutuskan berlangganan.',
   },
   {
-    q: 'Pembayaran sudah masuk tapi paket masih GRATIS?',
+    q: 'Pembayaran sudah masuk tapi paket belum aktif?',
     a: 'Konfirmasi dari Xendit biasanya datang dalam beberapa detik dan paket langsung berubah. Kalau Anda menutup jendela pembayaran sebelum konfirmasi masuk, klik tombol "Cek Status Pembayaran" di dashboard: statusnya ditanyakan langsung ke Xendit, dan kalau sudah lunas masa aktifnya ditambahkan saat itu. Menekannya berkali-kali aman, satu pembayaran tidak bisa dihitung dua kali.',
   },
 ]
@@ -83,7 +83,8 @@ export default function PricingPage() {
                 Harga yang bisa dihitung
               </h1>
               <p className="lp-section-sub">
-                Mulai gratis tanpa batas transaksi. Bayar hanya kalau butuh lebih dari satu kasir.
+                Coba semua fitur PRO gratis 30 hari. Berlangganan hanya kalau Anda butuh
+                lebih dari satu kasir atau fitur premium setelahnya.
               </p>
             </div>
 
@@ -129,14 +130,14 @@ export default function PricingPage() {
         <section className="lp-cta-band" aria-labelledby="pricing-cta-title">
           <div className="lp-inner">
             <h2 id="pricing-cta-title" className="lp-cta-title">
-              Mulai dari yang gratis
+              Mulai uji coba 30 hari
             </h2>
             <p className="lp-cta-sub">
-              Buat akun, catat satu penjualan, lalu putuskan. Tidak ada yang perlu dibatalkan
+              Buat akun, coba semua fitur PRO, lalu putuskan. Tidak ada yang perlu dibatalkan
               kalau ternyata tidak cocok.
             </p>
             <Link href="/signup" className="btn btn-primary btn-lg">
-              Buat Akun Gratis
+              Mulai Uji Coba Gratis
               <ArrowRight size={20} aria-hidden="true" />
             </Link>
           </div>

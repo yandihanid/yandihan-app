@@ -105,7 +105,7 @@ export default function Image() {
             fontWeight: 700,
           }}
         >
-          Gratis selamanya untuk 1 kasir
+          Uji coba 30 hari — semua fitur PRO
         </div>
       </div>
     ),

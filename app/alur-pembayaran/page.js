@@ -36,7 +36,7 @@ const STEPS = [
     tone: 'lp-icon-blue',
     step: 'Langkah 1',
     title: 'Pilih produk / layanan',
-    desc: `Pilih paket yang Anda butuhkan. Paket GRATIS bisa dipakai selamanya; paket PRO berbiaya ${formatRupiah(PRO_PRICE_IDR)} per bulan untuk kasir tanpa batas, program loyalitas, dan laporan lanjutan. Rinciannya ada di halaman Harga.`,
+    desc: `Pilih paket yang Anda butuhkan. Toko baru mendapat uji coba semua fitur PRO selama 30 hari; setelah itu paket PRO berbiaya ${formatRupiah(PRO_PRICE_IDR)} per bulan untuk kasir tanpa batas, program loyalitas, dan laporan lanjutan. Rinciannya ada di halaman Harga.`,
   },
   {
     icon: Receipt,
@@ -128,11 +128,11 @@ export default function PaymentFlowPage() {
               Siap mulai?
             </h2>
             <p className="lp-cta-sub">
-              Buat akun gratis dulu. Anda baru perlu membayar kalau butuh lebih dari satu
-              kasir atau fitur PRO lainnya.
+              Buat akun dan mulai uji coba 30 hari. Anda baru perlu membayar kalau ingin
+              lanjut setelah uji coba atau butuh lebih dari satu kasir.
             </p>
             <Link href="/signup" className="btn btn-primary btn-lg">
-              Buat Akun Gratis
+              Mulai Uji Coba Gratis
               <ArrowRight size={20} aria-hidden="true" />
             </Link>
           </div>

@@ -2,7 +2,7 @@ import { createClient } from '@/utils/supabase/server'
 import { createServiceClient } from '@/utils/supabase/service'
 import { receiptDisplayUrls } from '@/lib/receipts'
 import { verifySession, getMyStore, getOnboardingState } from '@/lib/dal'
-import { planTier, hasOnTableFeature } from '@/lib/plan'
+import { planTier, hasOnTableFeature, isTrialActive, hasTrialEnded, trialDaysLeft } from '@/lib/plan'
 import { wibDayRange, wibRangeFor } from '@/lib/time'
 import Badge from '@/components/ui/Badge'
 import OnboardingChecklist from './OnboardingChecklist'
@@ -136,8 +136,10 @@ export default async function Dashboard({ searchParams }) {
   const isOnboarding = onboarding.transactionCount === 0
 
   // planTier(), bukan store.subscription_tier mentah: PRO yang masa aktifnya
-  // sudah lewat kini dihitung GRATIS di seluruh aplikasi (temuan C9).
+  // sudah lewat kini dihitung GRATIS di seluruh aplikasi (temuan C9). Selama
+  // uji coba tier-nya PRO, jadi semua fitur PRO ikut aktif.
   const tier = planTier(store)
+  const trialActive = isTrialActive(store)
 
   return (
     <div className="animate-fade-in flex flex-col gap-4">
@@ -147,7 +149,9 @@ export default async function Dashboard({ searchParams }) {
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           <h2 className="dashboard-page-title">Ringkasan Toko</h2>
-          <Badge variant={tier === 'PRO' ? 'info' : 'neutral'}>{tier}</Badge>
+          <Badge variant={tier === 'PRO' ? 'info' : 'neutral'}>
+            {trialActive ? 'PRO · Uji Coba' : tier}
+          </Badge>
         </div>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9375rem', margin: '0.25rem 0 0' }}>
           {store.name} · Pantau pemasukan dan transaksi terbaru.
@@ -158,6 +162,9 @@ export default async function Dashboard({ searchParams }) {
         storeId={store.id}
         subscriptionTier={tier}
         subscriptionEndDate={store.subscription_end_date}
+        trialEndDate={trialActive ? store.trial_ends_at : null}
+        trialDaysLeft={trialActive ? trialDaysLeft(store) : 0}
+        trialEnded={hasTrialEnded(store)}
         onTableEnabled={hasOnTableFeature(store)}
         onTableUntil={store.on_table_until || null}
       />

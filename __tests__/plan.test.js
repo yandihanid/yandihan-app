@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   isPro,
+  isTrialActive,
+  trialDaysLeft,
+  hasTrialEnded,
+  trialEndFrom,
   planTier,
   maxCashiers,
   hasOnTableFeature,
@@ -9,6 +13,7 @@ import {
   PRO_ON_TABLE_MONTHLY_PRICE_IDR,
   PLAN_LIMITS,
   ON_TABLE_ADDON_DAYS,
+  TRIAL_DAYS,
 } from '@/lib/plan'
 
 const FREE_STORE = { subscription_tier: 'FREE', subscription_end_date: null }
@@ -43,6 +48,55 @@ describe('plan helpers', () => {
 
     it('null bukan PRO', () => {
       expect(isPro(NULL_STORE)).toBe(false)
+    })
+  })
+
+  describe('uji coba 30 hari', () => {
+    // isPro() memakai Date.now() nyata, jadi basis waktunya harus "sekarang",
+    // bukan tanggal tetap yang bisa jatuh di masa lalu saat test dijalankan.
+    const now = Date.now()
+    const day = 24 * 60 * 60 * 1000
+    const trialStore = (daysLeft, extra = {}) => ({
+      subscription_tier: 'PRO',
+      subscription_end_date: new Date(now + daysLeft * day).toISOString(),
+      trial_ends_at: new Date(now + daysLeft * day).toISOString(),
+      ...extra,
+    })
+
+    it('trialEndFrom memberi 30 hari dari sekarang', () => {
+      expect(TRIAL_DAYS).toBe(30)
+      expect(trialEndFrom(now)).toBe(new Date(now + 30 * day).toISOString())
+    })
+
+    it('isTrialActive benar selama masa uji coba dan tier PRO', () => {
+      expect(isTrialActive(trialStore(30), now)).toBe(true)
+      expect(isTrialActive(trialStore(-1), now)).toBe(false)
+      expect(isTrialActive({ subscription_tier: 'FREE', trial_ends_at: new Date(now + day).toISOString() }, now)).toBe(false)
+      expect(isTrialActive({ subscription_tier: 'PRO', subscription_end_date: null }, now)).toBe(false)
+      expect(isTrialActive(null, now)).toBe(false)
+    })
+
+    it('trialDaysLeft membulatkan sisa hari ke atas', () => {
+      expect(trialDaysLeft(trialStore(30), now)).toBe(30)
+      expect(trialDaysLeft(trialStore(2.2), now)).toBe(3)
+      expect(trialDaysLeft(trialStore(0.1), now)).toBe(1)
+      expect(trialDaysLeft(trialStore(-2), now)).toBe(0)
+    })
+
+    it('hasTrialEnded menandai toko yang uji cobanya sudah lewat', () => {
+      expect(hasTrialEnded(trialStore(-1), now)).toBe(true)
+      expect(hasTrialEnded(trialStore(1), now)).toBe(false)
+      expect(hasTrialEnded({ subscription_tier: 'FREE' }, now)).toBe(false)
+    })
+
+    it('selama trial semua fitur PRO aktif, setelah habis kembali dibatasi', () => {
+      const active = trialStore(10)
+      expect(planTier(active)).toBe('PRO')
+      expect(maxCashiers(active)).toBe(Infinity)
+
+      const ended = trialStore(-1)
+      expect(planTier(ended)).toBe('FREE')
+      expect(maxCashiers(ended)).toBe(PLAN_LIMITS.FREE.maxCashiers)
     })
   })
 

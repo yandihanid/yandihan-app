@@ -178,8 +178,8 @@ const FEATURES = [
  */
 const FAQ_ITEMS = [
   {
-    q: 'Apakah paket gratisnya benar-benar gratis?',
-    a: 'Ya, dan berlaku selamanya. Tidak ada masa percobaan yang habis dan tidak perlu kartu kredit. Jumlah transaksinya tidak dibatasi; batasnya hanya satu kasir. Kalau nanti butuh lebih dari satu kasir, program loyalitas pelanggan, atau laporan lanjutan, baru pindah ke PRO.',
+    q: 'Apakah ada uji coba gratis?',
+    a: 'Ada. Toko baru mendapat 30 hari uji coba dengan semua fitur PRO terbuka: kasir tanpa batas, program loyalitas pelanggan, dan laporan lanjutan. Tidak perlu kartu kredit dan tidak ada penagihan otomatis. Setelah 30 hari, tanpa berlangganan, akun tetap bisa dipakai untuk transaksi dengan 1 akun kasir.',
   },
   {
     q: 'Bagaimana cara mendapatkan link kasir?',
@@ -225,7 +225,7 @@ export default function Home() {
             <div className="lp-hero-copy">
               <span className="lp-badge">
                 <span className="lp-badge-dot" aria-hidden="true" />
-                Gratis selamanya untuk 1 kasir
+                Uji coba 30 hari — semua fitur PRO
               </span>
 
               <h1 className="lp-hero-title">
@@ -241,7 +241,7 @@ export default function Home() {
 
               <div className="lp-hero-cta">
                 <Link href="/signup" className="btn btn-primary btn-lg">
-                  Mulai Gratis Sekarang
+                  Mulai Uji Coba 30 Hari
                   <ArrowRight size={20} aria-hidden="true" />
                 </Link>
                 <Link href="/guide" className="btn btn-secondary btn-lg">
@@ -387,7 +387,8 @@ export default function Home() {
                 Harga yang bisa dihitung
               </h2>
               <p className="lp-section-sub">
-                Mulai gratis tanpa batas transaksi. Bayar hanya kalau butuh lebih dari satu kasir.
+                Coba semua fitur PRO gratis 30 hari. Berlangganan hanya kalau Anda butuh
+                lebih dari satu kasir atau fitur premium setelahnya.
               </p>
             </div>
 
@@ -425,7 +426,7 @@ export default function Home() {
               Lima menit cukup untuk tahu apakah ini cocok.
             </p>
             <Link href="/signup" className="btn btn-primary btn-lg">
-              Buat Akun Gratis
+              Mulai Uji Coba 30 Hari
               <ArrowRight size={20} aria-hidden="true" />
             </Link>
             {/* Hubungan merek -> badan hukum, dicantumkan juga di body halaman
