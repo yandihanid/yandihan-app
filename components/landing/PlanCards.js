@@ -5,8 +5,11 @@ import {
   PRO_ANNUAL_PRICE_IDR,
   ON_TABLE_ADDON_PRICE_IDR,
   PRO_ON_TABLE_MONTHLY_PRICE_IDR,
+  INVENTORY_ADDON_PRICE_IDR,
+  PRO_BUNDLE_MONTHLY_PRICE_IDR,
+  PRO_BUNDLE_ANNUAL_PRICE_IDR,
 } from '@/lib/plan'
-import { TRIAL_FEATURES, ON_TABLE_ADDON_FEATURES, PRO_FEATURES } from '@/lib/plans.content'
+import { TRIAL_FEATURES, ON_TABLE_ADDON_FEATURES, PRO_FEATURES, INVENTORY_ADDON_FEATURES, BUNDLE_FEATURES } from '@/lib/plans.content'
 import { formatRupiah } from '@/lib/format'
 
 /**
@@ -47,7 +50,7 @@ export default function PlanCards({ headingLevel: H = 'h3' }) {
           {formatRupiah(PRO_PRICE_IDR)} <span className="lp-plan-period">/ bulan</span>
         </H>
         <p style={{ margin: '-0.25rem 0 0.5rem', fontSize: '0.875rem', color: 'var(--primary-color)', fontWeight: 600 }}>
-          Atau {formatRupiah(PRO_ANNUAL_PRICE_IDR)} / tahun (setara Rp 65.000/bln)
+          Atau {formatRupiah(PRO_ANNUAL_PRICE_IDR)} / tahun (setara Rp 82.500/bln)
         </p>
         <p className="lp-plan-desc">
           Untuk toko yang sudah punya pegawai dan pelanggan langganan. Tersedia langganan bulanan maupun tahunan, tanpa perpanjangan paksa.
@@ -92,6 +95,59 @@ export default function PlanCards({ headingLevel: H = 'h3' }) {
         </Link>
         <p className="lp-plan-note">
           Add-on dibeli terpisah dari dashboard dan mengikuti masa aktif langganan PRO.
+        </p>
+      </article>
+
+      <article className="lp-plan">
+        <span className="lp-plan-tag">ADD-ON</span>
+        <H className="lp-plan-price">
+          {formatRupiah(INVENTORY_ADDON_PRICE_IDR)} <span className="lp-plan-period">/ bulan</span>
+        </H>
+        <p className="lp-plan-desc">
+          Kontrol stok bahan baku, resep (auto-potong saat terjual), dan stok opname untuk kafe/resto.
+          Tersedia jika langganan PRO aktif.
+        </p>
+
+        <ul className="lp-plan-list">
+          {INVENTORY_ADDON_FEATURES.map((f) => (
+            <FeatureItem key={f.label} feature={f} color="var(--primary-color)" />
+          ))}
+        </ul>
+
+        <Link href="/login?next=/dashboard/billing" className="btn btn-secondary lp-plan-cta">
+          Segera Hadir
+        </Link>
+        <p className="lp-plan-note">
+          Add-on Inventory Gudang sedang disiapkan dan akan tersedia di dashboard billing.
+        </p>
+      </article>
+
+      <article className="lp-plan lp-plan-featured">
+        <span className="lp-plan-ribbon">HEMAT RP 38.000/BLN</span>
+        <span className="lp-plan-tag">BUNDLING</span>
+        <H className="lp-plan-price">
+          {formatRupiah(PRO_BUNDLE_MONTHLY_PRICE_IDR)} <span className="lp-plan-period">/ bulan</span>
+        </H>
+        <p style={{ margin: '-0.25rem 0 0.5rem', fontSize: '0.875rem', color: 'var(--primary-color)', fontWeight: 600 }}>
+          Atau {formatRupiah(PRO_BUNDLE_ANNUAL_PRICE_IDR)} / tahun (normal Rp 217.000/bln)
+        </p>
+        <p className="lp-plan-desc">
+          Paket lengkap untuk kafe &amp; restoran rintisan: PRO + On the Table + Inventory Gudang.
+        </p>
+
+        <ul className="lp-plan-list">
+          {BUNDLE_FEATURES.map((f) => (
+            <FeatureItem key={f.label} feature={f} color="var(--primary-color)" />
+          ))}
+        </ul>
+
+        <Link href="/login?next=/dashboard/billing" className="btn btn-primary lp-plan-cta">
+          Pilih Paket Bundling
+        </Link>
+        <p className="lp-plan-note">
+          Aktivasi dari dashboard setelah masuk. Belum punya akun?{' '}
+          <Link href="/signup">Daftar gratis dulu</Link>.
+        </p>
         </p>
       </article>
     </div>

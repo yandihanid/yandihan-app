@@ -122,12 +122,12 @@ describe('plan helpers', () => {
   })
 
   describe('harga', () => {
-    it('PRO bulanan Rp 78.000', () => {
-      expect(PRO_MONTHLY_PRICE_IDR).toBe(78000)
+    it('PRO bulanan Rp 99.000', () => {
+      expect(PRO_MONTHLY_PRICE_IDR).toBe(99000)
     })
 
-    it('PRO + On the Table = Rp 128.000', () => {
-      expect(PRO_ON_TABLE_MONTHLY_PRICE_IDR).toBe(128000)
+    it('PRO + On the Table = Rp 148.000', () => {
+      expect(PRO_ON_TABLE_MONTHLY_PRICE_IDR).toBe(148000)
     })
   })
 
