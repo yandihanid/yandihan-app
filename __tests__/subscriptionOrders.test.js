@@ -162,3 +162,79 @@ describe('applyPaidInvoice untuk add-on On the Table', () => {
     )
   })
 })
+
+describe('applyPaidInvoice untuk add-on Inventory Gudang', () => {
+  const inventoryOrder = {
+    order_id: 'order-inventory-1',
+    store_id: 'store-1',
+    amount: 69000,
+    plan: 'INVENTORY_ADDON',
+    consumed_at: null,
+  }
+  const inventoryInvoice = {
+    id: 'invoice-inventory-1',
+    external_id: 'order-inventory-1',
+    amount: 69000,
+    status: 'PAID',
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
+    isXenditPaidStatus.mockReturnValue(true)
+  })
+
+  it('mengisi inventory_enabled dan masa aktif 30 hari saat lunas', async () => {
+    const orderQuery = makeQuery({
+      maybeSingle: { data: { order_id: inventoryOrder.order_id }, error: null },
+    })
+    const storeQuery = makeQuery({
+      maybeSingle: {
+        data: { inventory_enabled: false, inventory_until: null },
+        error: null,
+      },
+    })
+
+    const result = await applyPaidInvoice(
+      makeService({ orderQuery, storeQuery }),
+      inventoryOrder,
+      inventoryInvoice
+    )
+
+    expect(result.applied).toBe(true)
+    expect(result.addonType).toBe('inventory')
+    expect(result.expiresAt).toBe(new Date(NOW + 30 * DAY).toISOString())
+    expect(storeQuery.updatePayloads[0]).toEqual(
+      expect.objectContaining({
+        inventory_enabled: true,
+        inventory_until: new Date(NOW + 30 * DAY).toISOString(),
+      })
+    )
+  })
+
+  it('memperpanjang inventory_until dari sisa masa aktif', async () => {
+    const remaining = NOW + 10 * DAY
+    const orderQuery = makeQuery({
+      maybeSingle: { data: { order_id: inventoryOrder.order_id }, error: null },
+    })
+    const storeQuery = makeQuery({
+      maybeSingle: {
+        data: {
+          inventory_enabled: true,
+          inventory_until: new Date(remaining).toISOString(),
+        },
+        error: null,
+      },
+    })
+
+    const result = await applyPaidInvoice(
+      makeService({ orderQuery, storeQuery }),
+      inventoryOrder,
+      inventoryInvoice
+    )
+
+    expect(result.applied).toBe(true)
+    expect(result.expiresAt).toBe(new Date(remaining + 30 * DAY).toISOString())
+  })
+})

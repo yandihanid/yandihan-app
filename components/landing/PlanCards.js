@@ -115,10 +115,11 @@ export default function PlanCards({ headingLevel: H = 'h3' }) {
         </ul>
 
         <Link href="/login?next=/dashboard/billing" className="btn btn-secondary lp-plan-cta">
-          Segera Hadir
+          Aktifkan Add-on Inventory
         </Link>
         <p className="lp-plan-note">
-          Add-on Inventory Gudang sedang disiapkan dan akan tersedia di dashboard billing.
+          Beli dari halaman Langganan setelah PRO aktif. Menu Bahan Baku langsung
+          terbuka begitu pembayaran dikonfirmasi.
         </p>
       </article>
 

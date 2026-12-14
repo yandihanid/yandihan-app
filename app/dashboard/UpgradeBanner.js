@@ -2,7 +2,12 @@
 
 import { useCallback, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
-import { PRO_PRICE_IDR, PRO_ANNUAL_PRICE_IDR, ON_TABLE_ADDON_PRICE_IDR } from '@/lib/plan'
+import {
+  PRO_PRICE_IDR,
+  PRO_ANNUAL_PRICE_IDR,
+  ON_TABLE_ADDON_PRICE_IDR,
+  INVENTORY_ADDON_PRICE_IDR,
+} from '@/lib/plan'
 import { formatRupiah } from '@/lib/format'
 
 // Harga dibaca dari PRO_PRICE_IDR, tidak lagi ditulis ulang di sini. Sebelumnya
@@ -81,6 +86,8 @@ export default function UpgradeBanner({
   trialEnded = false,
   onTableEnabled = false,
   onTableUntil = null,
+  inventoryEnabled = false,
+  inventoryUntil = null,
 }) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
@@ -123,8 +130,10 @@ export default function UpgradeBanner({
         savePendingOrder(data.orderId, storeId)
       }
 
-      // Redirect ke halaman pembayaran Xendit
-      window.location.href = data.invoiceUrl
+      // Redirect ke halaman pembayaran Xendit. assign() dipakai (bukan
+      // window.location.href = ...) supaya tidak melanggar aturan immutability
+      // React Compiler untuk nilai milik objek global.
+      window.location.assign(data.invoiceUrl)
     } catch (error) {
       console.error('Gagal membuka pembayaran', { message: error?.message })
       setStatusMsg({ type: 'error', text: 'Terjadi kesalahan saat membuka pembayaran. Coba lagi.' })
@@ -226,68 +235,84 @@ export default function UpgradeBanner({
     </div>
   ) : null
 
+  const addonPillStyle = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '0.35rem',
+    backgroundColor: '#dcfce7',
+    color: '#15803d',
+    border: '1px solid #86efac',
+    padding: '0.4rem 0.9rem',
+    borderRadius: '99px',
+    fontWeight: '700',
+    fontSize: '0.8rem',
+  }
+  const addonButtonStyle = {
+    backgroundColor: '#7c3aed',
+    color: 'white',
+    border: 'none',
+    padding: '0.5rem 1rem',
+    borderRadius: '99px',
+    fontWeight: '700',
+    cursor: 'pointer',
+    fontSize: '0.85rem',
+  }
+  const renderAddonControl = ({ enabled, until, label, price, planType }) => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+      {enabled ? (
+        <>
+          <span style={addonPillStyle}>
+            ✓ {label} aktif
+            {until
+              ? ` s/d ${new Date(until).toLocaleDateString('id-ID', {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                })}`
+              : ''}
+          </span>
+          {until && (
+            <button
+              onClick={() => handleUpgrade(planType)}
+              disabled={loading}
+              style={addonButtonStyle}
+            >
+              {loading ? '...' : `Perpanjang +30 hari (+${formatRupiah(price)})`}
+            </button>
+          )}
+        </>
+      ) : (
+        <button
+          onClick={() => handleUpgrade(planType)}
+          disabled={loading}
+          style={addonButtonStyle}
+        >
+          {loading ? '...' : `Aktifkan ${label} (+${formatRupiah(price)})`}
+        </button>
+      )}
+    </div>
+  )
+  const addonControls = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+      {renderAddonControl({
+        enabled: onTableEnabled,
+        until: onTableUntil,
+        label: 'On the Table',
+        price: ON_TABLE_ADDON_PRICE_IDR,
+        planType: 'on_table_addon',
+      })}
+      {renderAddonControl({
+        enabled: inventoryEnabled,
+        until: inventoryUntil,
+        label: 'Inventory Gudang',
+        price: INVENTORY_ADDON_PRICE_IDR,
+        planType: 'inventory_addon',
+      })}
+    </div>
+  )
+
   // === PRO tier: show expiry info instead ===
   if (subscriptionTier !== 'FREE') {
-    const addonControl = onTableEnabled ? (
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <span style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '0.35rem',
-          backgroundColor: '#dcfce7',
-          color: '#15803d',
-          border: '1px solid #86efac',
-          padding: '0.4rem 0.9rem',
-          borderRadius: '99px',
-          fontWeight: '700',
-          fontSize: '0.8rem'
-        }}>
-          ✓ On the Table aktif
-          {onTableUntil
-            ? ` s/d ${new Date(onTableUntil).toLocaleDateString('id-ID', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              })}`
-            : ''}
-        </span>
-        {onTableUntil && (
-          <button
-            onClick={() => handleUpgrade('on_table_addon')}
-            disabled={loading}
-            style={{
-              backgroundColor: '#7c3aed',
-              color: 'white',
-              border: 'none',
-              padding: '0.5rem 1rem',
-              borderRadius: '99px',
-              fontWeight: '700',
-              cursor: 'pointer',
-              fontSize: '0.85rem'
-            }}
-          >
-            {loading ? '...' : `Perpanjang +30 hari (+${formatRupiah(ON_TABLE_ADDON_PRICE_IDR)})`}
-          </button>
-        )}
-      </div>
-    ) : (
-      <button
-        onClick={() => handleUpgrade('on_table_addon')}
-        disabled={loading}
-        style={{
-          backgroundColor: '#7c3aed',
-          color: 'white',
-          border: 'none',
-          padding: '0.5rem 1rem',
-          borderRadius: '99px',
-          fontWeight: '700',
-          cursor: 'pointer',
-          fontSize: '0.85rem'
-        }}
-      >
-        {loading ? '...' : `Aktifkan On the Table (+${formatRupiah(ON_TABLE_ADDON_PRICE_IDR)})`}
-      </button>
-    )
 
     if (!subscriptionEndDate) {
       // PRO permanen (diberikan manual): tidak ada tanggal berakhir, tapi
@@ -296,11 +321,7 @@ export default function UpgradeBanner({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {statusMessage}
           {pendingNotice}
-          {addonControl && (
-            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-              {addonControl}
-            </div>
-          )}
+          {addonControls}
         </div>
       )
     }
@@ -382,6 +403,10 @@ export default function UpgradeBanner({
               </button>
             </div>
           </div>
+
+          <div style={{ marginTop: '0.5rem' }}>
+            {addonControls}
+          </div>
         </div>
       )
     }
@@ -418,8 +443,8 @@ export default function UpgradeBanner({
               </p>
             </div>
           </div>
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
-            {addonControl}
+          <div style={{ marginTop: '0.5rem' }}>
+            {addonControls}
           </div>
           {isExpiringSoon && (
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>

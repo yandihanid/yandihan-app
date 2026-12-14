@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ExternalLink, LogOut } from 'lucide-react'
 import { getMyStore, verifySession } from '@/lib/dal'
+import { hasInventoryFeature } from '@/lib/plan'
 import { SITE_NAME } from '@/lib/site'
 import { isPlatformAdmin } from '@/lib/platform'
 import { normalizeTheme } from '@/lib/storeTheme'
@@ -92,7 +93,10 @@ export default async function DashboardLayout({ children }) {
           </header>
 
           <div className="container dashboard-container">
-            <DashboardNav isAdmin={isAdmin} />
+            <DashboardNav
+              isAdmin={isAdmin}
+              inventoryEnabled={hasInventoryFeature(store)}
+            />
             <main id="konten" className="dashboard-main">
               {children}
             </main>

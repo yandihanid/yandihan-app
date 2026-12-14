@@ -6,10 +6,10 @@
 
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
-import { requireStoreOwnership } from '@/lib/dal'
+import { requireInventoryAccess } from '@/lib/dal'
 
 export async function addRecipe(formData) {
-  const { store, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
+  const { store, error: ownErr } = await requireInventoryAccess(formData.get('storeId'))
   if (ownErr) return { error: ownErr }
 
   const productId = formData.get('productId')
@@ -159,7 +159,7 @@ export async function addRecipe(formData) {
 }
 
 export async function updateRecipe(formData) {
-  const { store, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
+  const { store, error: ownErr } = await requireInventoryAccess(formData.get('storeId'))
   if (ownErr) return { error: ownErr }
 
   const recipeId = formData.get('recipeId')
@@ -191,7 +191,7 @@ export async function updateRecipe(formData) {
 }
 
 export async function deleteRecipe(formData) {
-  const { store, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
+  const { store, error: ownErr } = await requireInventoryAccess(formData.get('storeId'))
   if (ownErr) return { error: ownErr }
 
   const recipeId = formData.get('recipeId')

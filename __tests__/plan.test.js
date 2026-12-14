@@ -9,10 +9,14 @@ import {
   maxCashiers,
   hasOnTableFeature,
   nextOnTableUntil,
+  hasInventoryFeature,
+  nextInventoryUntil,
   PRO_MONTHLY_PRICE_IDR,
   PRO_ON_TABLE_MONTHLY_PRICE_IDR,
   PLAN_LIMITS,
   ON_TABLE_ADDON_DAYS,
+  INVENTORY_ADDON_DAYS,
+  INVENTORY_ADDON_PRICE_IDR,
   TRIAL_DAYS,
 } from '@/lib/plan'
 
@@ -193,6 +197,81 @@ describe('plan helpers', () => {
     it('masa aktif yang sudah lewat dihitung dari sekarang', () => {
       expect(nextOnTableUntil(new Date(now - 10 * day).toISOString(), now)).toBe(
         new Date(now + ON_TABLE_ADDON_DAYS * day).toISOString()
+      )
+    })
+  })
+
+  describe('hasInventoryFeature', () => {
+    it('false untuk toko kosong', () => {
+      expect(hasInventoryFeature(null)).toBe(false)
+      expect(hasInventoryFeature({})).toBe(false)
+    })
+
+    it('aktif tanpa tanggal dianggap grandfathered', () => {
+      expect(
+        hasInventoryFeature({
+          subscription_tier: 'PRO',
+          inventory_enabled: true,
+          inventory_until: null,
+        })
+      ).toBe(true)
+    })
+
+    it('aktif kalau masa aktif masih tersisa', () => {
+      expect(
+        hasInventoryFeature({
+          subscription_tier: 'PRO',
+          inventory_enabled: true,
+          inventory_until: new Date(Date.now() + 60_000).toISOString(),
+        })
+      ).toBe(true)
+    })
+
+    it('non-PRO tidak bisa memakai Inventory walau add-on aktif', () => {
+      expect(
+        hasInventoryFeature({
+          subscription_tier: 'FREE',
+          inventory_enabled: true,
+          inventory_until: new Date(Date.now() + 60_000).toISOString(),
+        })
+      ).toBe(false)
+    })
+
+    it('mati kalau masa aktif sudah lewat', () => {
+      expect(
+        hasInventoryFeature({
+          subscription_tier: 'PRO',
+          inventory_enabled: true,
+          inventory_until: new Date(Date.now() - 60_000).toISOString(),
+        })
+      ).toBe(false)
+    })
+
+    it('harga add-on Inventory Rp 69.000', () => {
+      expect(INVENTORY_ADDON_PRICE_IDR).toBe(69000)
+    })
+  })
+
+  describe('nextInventoryUntil', () => {
+    const now = Date.UTC(2026, 0, 1)
+    const day = 24 * 60 * 60 * 1000
+
+    it('menambah 30 hari dari sekarang kalau belum punya masa aktif', () => {
+      expect(nextInventoryUntil(null, now)).toBe(
+        new Date(now + INVENTORY_ADDON_DAYS * day).toISOString()
+      )
+    })
+
+    it('memperpanjang dari sisa masa aktif, bukan dari sekarang', () => {
+      const future = now + 10 * day
+      expect(nextInventoryUntil(new Date(future).toISOString(), now)).toBe(
+        new Date(future + INVENTORY_ADDON_DAYS * day).toISOString()
+      )
+    })
+
+    it('masa aktif yang sudah lewat dihitung dari sekarang', () => {
+      expect(nextInventoryUntil(new Date(now - 10 * day).toISOString(), now)).toBe(
+        new Date(now + INVENTORY_ADDON_DAYS * day).toISOString()
       )
     })
   })

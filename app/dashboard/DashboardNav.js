@@ -10,6 +10,7 @@ import {
   CreditCard,
   Ellipsis,
   LayoutDashboard,
+  Lock,
   Package,
   QrCode,
   Settings,
@@ -40,7 +41,7 @@ const MENU = [
   { href: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard, exact: true, primary: true },
   { href: '/dashboard/laporan', label: 'Laporan', icon: BarChart3, primary: true },
   { href: '/dashboard/produk', label: 'Produk', icon: Package, primary: true },
-  { href: '/dashboard/inventory', label: 'Bahan Baku', icon: Boxes },
+  { href: '/dashboard/inventory', label: 'Bahan Baku', icon: Boxes, addon: 'inventory' },
   { href: '/dashboard/kitchen', label: 'Dapur', icon: ChefHat, primary: true },
   { href: '/dashboard/pelanggan', label: 'Pelanggan', icon: Users },
   { href: '/dashboard/on-the-table', label: 'On the Table', icon: QrCode },
@@ -53,7 +54,7 @@ function isActive(pathname, { href, exact }) {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export default function DashboardNav({ isAdmin }) {
+export default function DashboardNav({ isAdmin, inventoryEnabled = false }) {
   const pathname = usePathname()
   const [moreOpen, setMoreOpen] = useState(false)
   const triggerRef = useRef(null)
@@ -130,15 +131,21 @@ export default function DashboardNav({ isAdmin }) {
         {menus.map((item) => {
           const { href, label, icon: Icon } = item
           const active = isActive(pathname, item)
+          // Add-on Inventory: menu tetap terlihat supaya bisa ditemukan, tetapi
+          // sebelum dibayar diarahkan ke halaman Langganan dan diberi ikon kunci.
+          const locked = item.addon === 'inventory' && !inventoryEnabled
           return (
             <Link
               key={href}
-              href={href}
+              href={locked ? '/dashboard/billing?addon=inventory' : href}
               className={`sidebar-link${item.primary ? '' : ' sidebar-link--secondary'}`}
               aria-current={active ? 'page' : undefined}
+              aria-label={locked ? `${label} (add-on belum aktif)` : undefined}
+              title={locked ? 'Aktifkan add-on Inventory Gudang dari halaman Langganan' : undefined}
             >
               <Icon size={18} aria-hidden="true" />
               <span className="sidebar-label">{label}</span>
+              {locked && <Lock size={14} aria-hidden="true" />}
             </Link>
           )
         })}
@@ -192,16 +199,19 @@ export default function DashboardNav({ isAdmin }) {
               {secondaryItems.map((item) => {
                 const { href, label, icon: Icon } = item
                 const active = isActive(pathname, item)
+                const locked = item.addon === 'inventory' && !inventoryEnabled
                 return (
                   <Link
                     key={href}
-                    href={href}
+                    href={locked ? '/dashboard/billing?addon=inventory' : href}
                     className="sidebar-link"
                     aria-current={active ? 'page' : undefined}
+                    aria-label={locked ? `${label} (add-on belum aktif)` : undefined}
                     onClick={() => setMoreOpen(false)}
                   >
                     <Icon size={20} aria-hidden="true" />
                     <span>{label}</span>
+                    {locked && <Lock size={16} aria-hidden="true" />}
                   </Link>
                 )
               })}

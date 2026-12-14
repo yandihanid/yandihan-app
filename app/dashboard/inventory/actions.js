@@ -6,10 +6,10 @@
 
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
-import { requireStoreOwnership } from '@/lib/dal'
+import { requireInventoryAccess } from '@/lib/dal'
 
 export async function addIngredient(formData) {
-  const { store, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
+  const { store, error: ownErr } = await requireInventoryAccess(formData.get('storeId'))
   if (ownErr) return { error: ownErr }
 
   const name = String(formData.get('name') || '').trim()
@@ -67,7 +67,7 @@ export async function addIngredient(formData) {
 }
 
 export async function updateIngredient(formData) {
-  const { store, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
+  const { store, error: ownErr } = await requireInventoryAccess(formData.get('storeId'))
   if (ownErr) return { error: ownErr }
 
   const ingredientId = formData.get('ingredientId')
@@ -131,7 +131,7 @@ export async function updateIngredient(formData) {
 }
 
 export async function deleteIngredient(formData) {
-  const { store, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
+  const { store, error: ownErr } = await requireInventoryAccess(formData.get('storeId'))
   if (ownErr) return { error: ownErr }
 
   const ingredientId = formData.get('ingredientId')
@@ -181,7 +181,7 @@ export async function deleteIngredient(formData) {
 }
 
 export async function adjustIngredientStock(formData) {
-  const { store, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
+  const { store, error: ownErr } = await requireInventoryAccess(formData.get('storeId'))
   if (ownErr) return { error: ownErr }
 
   const ingredientId = formData.get('ingredientId')

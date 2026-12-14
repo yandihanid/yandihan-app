@@ -1,4 +1,6 @@
 import { verifySession, getMyStore } from '@/lib/dal'
+import { hasInventoryFeature } from '@/lib/plan'
+import InventoryLocked from '@/app/dashboard/inventory/InventoryLocked'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
 import { ReviewForm } from './form'
@@ -28,6 +30,8 @@ export default async function OpnameReviewPage({ params }) {
       </div>
     )
   }
+
+  if (!hasInventoryFeature(store)) return <InventoryLocked />
 
   const result = await getOpnameDetail(opnameId)
 

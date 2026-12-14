@@ -1,5 +1,7 @@
 import { createClient } from '@/utils/supabase/server'
 import { verifySession, getMyStore } from '@/lib/dal'
+import { hasInventoryFeature } from '@/lib/plan'
+import InventoryLocked from '@/app/dashboard/inventory/InventoryLocked'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
 import { OpnameCountForm } from './form'
@@ -28,6 +30,8 @@ export default async function OpnameCountPage({ params }) {
       </div>
     )
   }
+
+  if (!hasInventoryFeature(store)) return <InventoryLocked />
 
   const supabase = await createClient()
 

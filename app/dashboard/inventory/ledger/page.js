@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { verifySession, getMyStore } from '@/lib/dal'
+import { hasInventoryFeature } from '@/lib/plan'
+import InventoryLocked from '../InventoryLocked'
 import {
   LEDGER_PAGE_SIZE,
   LEDGER_TYPE_LABELS,
@@ -65,6 +67,8 @@ export default async function LedgerPage({ searchParams }) {
       </div>
     )
   }
+
+  if (!hasInventoryFeature(store)) return <InventoryLocked />
 
   const params = (await searchParams) || {}
   const filters = parseLedgerFilters(params)

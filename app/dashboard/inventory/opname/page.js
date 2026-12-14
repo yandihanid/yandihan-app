@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { verifySession, getMyStore } from '@/lib/dal'
+import { hasInventoryFeature } from '@/lib/plan'
+import InventoryLocked from '../InventoryLocked'
 import Alert from '@/components/ui/Alert'
 import EmptyState from '@/components/ui/EmptyState'
 import OpnameCreateForm from './OpnameCreateForm'
@@ -26,6 +28,8 @@ export default async function OpnamePage() {
       </div>
     )
   }
+
+  if (!hasInventoryFeature(store)) return <InventoryLocked />
 
   const { sessions, error } = await listOpnameSessions(store.id)
   if (error) {

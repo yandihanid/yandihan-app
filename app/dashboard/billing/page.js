@@ -5,6 +5,7 @@ import {
   planTier,
   isPro,
   hasOnTableFeature,
+  hasInventoryFeature,
   isTrialActive,
   hasTrialEnded,
   trialDaysLeft,
@@ -91,6 +92,8 @@ export default async function BillingPage() {
         trialEnded={trialEnded}
         onTableEnabled={hasOnTableFeature(store)}
         onTableUntil={store.on_table_until || null}
+        inventoryEnabled={hasInventoryFeature(store)}
+        inventoryUntil={store.inventory_until || null}
       />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '1.25rem' }}>

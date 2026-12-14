@@ -21,7 +21,11 @@ import SiteFooter from '@/components/landing/SiteFooter'
 import FaqAccordion from '@/components/landing/FaqAccordion'
 import PlanCards from '@/components/landing/PlanCards'
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, LEGAL_ENTITY } from '@/lib/site'
-import { ON_TABLE_ADDON_PRICE_IDR, PRO_ON_TABLE_MONTHLY_PRICE_IDR } from '@/lib/plan'
+import {
+  ON_TABLE_ADDON_PRICE_IDR,
+  PRO_ON_TABLE_MONTHLY_PRICE_IDR,
+  INVENTORY_ADDON_PRICE_IDR,
+} from '@/lib/plan'
 import { formatRupiah } from '@/lib/format'
 
 /**
@@ -198,6 +202,10 @@ const FAQ_ITEMS = [
   {
     q: 'Apa itu On the Table dan berapa biayanya?',
     a: `On the Table adalah add-on untuk paket PRO. Pelanggan scan QR yang ditempel di meja, memesan menu bergambar, lalu membayar lewat Xendit. Pesanan masuk ke antrean kasir dan layar Kitchen Display System. Biayanya ${formatRupiah(ON_TABLE_ADDON_PRICE_IDR)} per bulan, sehingga total PRO + On the Table menjadi ${formatRupiah(PRO_ON_TABLE_MONTHLY_PRICE_IDR)} per bulan. Add-on hanya bisa dipakai selama langganan PRO aktif.`,
+  },
+  {
+    q: 'Apa itu add-on Inventory Gudang dan berapa biayanya?',
+    a: `Inventory Gudang adalah add-on untuk paket PRO: stok bahan baku, resep yang otomatis memotong stok saat produk terjual, kartu stok, dan stok opname. Biayanya ${formatRupiah(INVENTORY_ADDON_PRICE_IDR)} per bulan dan berlaku 30 hari per pembelian. Aktifkan dari halaman Langganan setelah PRO aktif; menu Bahan Baku langsung terbuka begitu pembayaran dikonfirmasi.`,
   },
   {
     q: 'Apakah karyawan bisa membuka Kitchen Display System?',

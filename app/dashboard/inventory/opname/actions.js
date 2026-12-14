@@ -8,13 +8,13 @@
 import { createClient } from '@/utils/supabase/server'
 import { createServiceClient } from '@/utils/supabase/service'
 import { revalidatePath } from 'next/cache'
-import { requireStoreOwnership } from '@/lib/dal'
+import { requireInventoryAccess } from '@/lib/dal'
 import { auditLog } from '@/lib/audit'
 
 const STATUSES = ['DRAFT', 'IN_PROGRESS', 'IN_REVIEW', 'APPROVED', 'CANCELLED']
 
 export async function createOpnameSession(formData) {
-  const { store, user, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
+  const { store, user, error: ownErr } = await requireInventoryAccess(formData.get('storeId'))
   if (ownErr) return { error: ownErr }
 
   const notes = String(formData.get('notes') || '').trim().slice(0, 500)
@@ -37,7 +37,7 @@ export async function createOpnameSession(formData) {
 }
 
 export async function startOpnameSession(formData) {
-  const { store, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
+  const { store, error: ownErr } = await requireInventoryAccess(formData.get('storeId'))
   if (ownErr) return { error: ownErr }
 
   const opnameId = formData.get('opnameId')
@@ -105,7 +105,7 @@ export async function startOpnameSession(formData) {
 }
 
 export async function countOpnameItems(formData) {
-  const { store, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
+  const { store, error: ownErr } = await requireInventoryAccess(formData.get('storeId'))
   if (ownErr) return { error: ownErr }
 
   const opnameId = formData.get('opnameId')
@@ -198,7 +198,7 @@ export async function countOpnameItems(formData) {
 }
 
 export async function cancelOpnameSession(formData) {
-  const { store, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
+  const { store, error: ownErr } = await requireInventoryAccess(formData.get('storeId'))
   if (ownErr) return { error: ownErr }
 
   const opnameId = formData.get('opnameId')
@@ -233,7 +233,7 @@ export async function cancelOpnameSession(formData) {
 }
 
 export async function approveOpnameSession(formData) {
-  const { store, user, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
+  const { store, user, error: ownErr } = await requireInventoryAccess(formData.get('storeId'))
   if (ownErr) return { error: ownErr }
 
   const opnameId = formData.get('opnameId')
@@ -257,7 +257,7 @@ export async function approveOpnameSession(formData) {
   }
 
   // approved_by diambil dari user pemilik sesi yang sudah diverifikasi
-  // requireStoreOwnership. service.auth.getUser() TIDAK membawa sesi login
+  // requireInventoryAccess. service.auth.getUser() TIDAK membawa sesi login
   // (service client memakai service role key), jadi selalu mengembalikan null.
   const approvedBy = user?.id ?? null
 

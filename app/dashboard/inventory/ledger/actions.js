@@ -5,10 +5,10 @@
 
 import { createServiceClient } from '@/utils/supabase/service'
 import { revalidatePath } from 'next/cache'
-import { requireStoreOwnership } from '@/lib/dal'
+import { requireInventoryAccess } from '@/lib/dal'
 
 export async function restoreTransactionStock(formData) {
-  const { store, user, error: ownErr } = await requireStoreOwnership(formData.get('storeId'))
+  const { store, user, error: ownErr } = await requireInventoryAccess(formData.get('storeId'))
   if (ownErr) return { error: ownErr }
 
   const transactionId = formData.get('transactionId')

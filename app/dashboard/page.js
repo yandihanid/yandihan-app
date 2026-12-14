@@ -2,7 +2,7 @@ import { createClient } from '@/utils/supabase/server'
 import { createServiceClient } from '@/utils/supabase/service'
 import { receiptDisplayUrls } from '@/lib/receipts'
 import { verifySession, getMyStore, getOnboardingState } from '@/lib/dal'
-import { planTier, hasOnTableFeature, isTrialActive, hasTrialEnded, trialDaysLeft } from '@/lib/plan'
+import { planTier, hasOnTableFeature, hasInventoryFeature, isTrialActive, hasTrialEnded, trialDaysLeft } from '@/lib/plan'
 import { wibDayRange, wibRangeFor } from '@/lib/time'
 import Badge from '@/components/ui/Badge'
 import OnboardingChecklist from './OnboardingChecklist'
@@ -167,6 +167,8 @@ export default async function Dashboard({ searchParams }) {
         trialEnded={hasTrialEnded(store)}
         onTableEnabled={hasOnTableFeature(store)}
         onTableUntil={store.on_table_until || null}
+        inventoryEnabled={hasInventoryFeature(store)}
+        inventoryUntil={store.inventory_until || null}
       />
 
       {/* Checklist bertahan sampai transaksi pertama masuk, bukan hanya sampai

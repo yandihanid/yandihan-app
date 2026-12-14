@@ -14,7 +14,7 @@ Yandihan Kasir adalah POS multi-tenant untuk warung dan UMKM Indonesia. Pemilik 
 - Bahan baku, resep multi-bahan, kartu stok, dan stok opname.
 - Add-on On the Table: QR meja, pesan & bayar lewat Xendit, Kitchen Display System, dan biaya layanan Rp1.000 per pesanan. Masa aktif 30 hari per pembelian.
 - Laporan dasar untuk FREE dan laporan produk/kasir/metode/tren untuk PRO.
-- PRO Rp99.000 untuk 30 hari atau Rp990.000 untuk 1 tahun melalui Xendit. Add-on On the Table Rp49.000/bulan. Tidak ada recurring otomatis.
+- PRO Rp99.000 untuk 30 hari atau Rp990.000 untuk 1 tahun melalui Xendit. Add-on On the Table Rp49.000/bulan dan Inventory Gudang Rp69.000/bulan, masing-masing berlaku 30 hari per pembelian. Tidak ada recurring otomatis.
 - FREE tetap mendapat transaksi tanpa batas dan satu slot kasir.
 
 ## Arsitektur singkat

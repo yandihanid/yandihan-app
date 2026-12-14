@@ -2,7 +2,13 @@ import { NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { createServiceClient } from '@/utils/supabase/service'
 import { requireStoreOwnership } from '@/lib/dal'
-import { PRO_PRICE_IDR, PRO_ANNUAL_PRICE_IDR, ON_TABLE_ADDON_PRICE_IDR, isPro } from '@/lib/plan'
+import {
+  PRO_PRICE_IDR,
+  PRO_ANNUAL_PRICE_IDR,
+  ON_TABLE_ADDON_PRICE_IDR,
+  INVENTORY_ADDON_PRICE_IDR,
+  isPro,
+} from '@/lib/plan'
 import { createXenditInvoice } from '@/lib/xendit'
 import { checkRateLimit, tooManyRequests, clientIp } from '@/lib/rateLimit'
 import { resolveBaseUrl } from '@/lib/site'
@@ -28,27 +34,51 @@ export async function POST(req) {
       addOn === 'addon' ||
       addOn === true
 
-    // Add-on On the Table hanya untuk toko PRO aktif (sesuai positioning
-    // paket). Tanpa ini toko FREE bisa membayar add-on yang tidak bisa dipakai.
-    if (isOnTableAddon && !isPro(store)) {
+    const isInventoryAddon =
+      planType === 'inventory_addon' ||
+      planType === 'inventory' ||
+      planType === 'inventory_gudang' ||
+      planType === 'add_on_inventory' ||
+      addOn === 'inventory'
+
+    // Add-on (On the Table / Inventory) hanya untuk toko PRO aktif. Tanpa ini
+    // toko FREE bisa membayar add-on yang tidak bisa dipakai.
+    if ((isOnTableAddon || isInventoryAddon) && !isPro(store)) {
+      const addonName = isInventoryAddon ? 'Inventory Gudang' : 'On the Table'
       return NextResponse.json(
-        { error: 'Add-on On the Table membutuhkan langganan PRO aktif. Aktifkan PRO dulu, lalu beli add-on.' },
+        { error: `Add-on ${addonName} membutuhkan langganan PRO aktif. Aktifkan PRO dulu, lalu beli add-on.` },
         { status: 403 }
       )
     }
     const grossAmount = isOnTableAddon
       ? ON_TABLE_ADDON_PRICE_IDR
+      : isInventoryAddon
+      ? INVENTORY_ADDON_PRICE_IDR
       : isAnnual
       ? PRO_ANNUAL_PRICE_IDR
       : PRO_PRICE_IDR
     const planDurationDays = isAnnual ? 365 : 30
-    const planValue = isOnTableAddon ? 'ON_TABLE_ADDON' : isAnnual ? 'PRO_ANNUAL' : 'PRO'
+    const planValue = isOnTableAddon
+      ? 'ON_TABLE_ADDON'
+      : isInventoryAddon
+      ? 'INVENTORY_ADDON'
+      : isAnnual
+      ? 'PRO_ANNUAL'
+      : 'PRO'
     const planItemName = isOnTableAddon
       ? 'Yandihan Kasir - Add-on On the Table'
+      : isInventoryAddon
+      ? 'Yandihan Kasir - Add-on Inventory Gudang'
       : isAnnual
       ? 'Yandihan Kasir PRO - 1 tahun (Tahunan)'
       : 'Yandihan Kasir PRO - 1 bulan'
-    const planItemId = isOnTableAddon ? 'ON-TABLE' : isAnnual ? 'PRO-1Y' : 'PRO-1M'
+    const planItemId = isOnTableAddon
+      ? 'ON-TABLE'
+      : isInventoryAddon
+      ? 'INVENTORY'
+      : isAnnual
+      ? 'PRO-1Y'
+      : 'PRO-1M'
 
     // order_id dengan prefix PRO- + UUID tanpa dash
     const orderId = `PRO-${randomUUID().replace(/-/g, '')}`

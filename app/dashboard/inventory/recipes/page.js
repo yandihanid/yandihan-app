@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { createClient } from '@/utils/supabase/server'
 import { verifySession, getMyStore } from '@/lib/dal'
+import { hasInventoryFeature } from '@/lib/plan'
+import InventoryLocked from '../InventoryLocked'
 import Alert from '@/components/ui/Alert'
 import EmptyState from '@/components/ui/EmptyState'
 import RecipeForm from './RecipeForm'
@@ -26,6 +28,8 @@ export default async function RecipesPage() {
       </div>
     )
   }
+
+  if (!hasInventoryFeature(store)) return <InventoryLocked />
 
   const supabase = await createClient()
 
