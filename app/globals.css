@@ -3437,6 +3437,152 @@ tr:hover td {
   color: var(--text-muted);
 }
 
+.lp-plan-billing {
+  margin: -0.25rem 0 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.lp-plan-save {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 99px;
+  background-color: var(--success-light);
+  color: var(--success-dark);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+/* Bundling adalah paket lengkap, jadi diberi latar lembut supaya tidak
+   bersaing secara visual dengan kartu PRO yang juga disorot. */
+.lp-plan-bundle {
+  border: 2px solid var(--primary-color);
+  background: linear-gradient(180deg, var(--secondary-color) 0%, var(--card-bg) 46%);
+  box-shadow: var(--shadow-md);
+}
+
+.lp-plan-bundle .lp-plan-ribbon {
+  background-color: var(--success-color);
+}
+
+.lp-plan-bundle .lp-plan-tag {
+  background-color: var(--success-light);
+  color: var(--success-dark);
+}
+
+/* ── Add-on: informasi, bukan paket yang bisa dibeli langsung ── */
+
+.lp-pricing {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.lp-addons {
+  margin-top: 2.5rem;
+  padding: 1.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  background-color: var(--card-bg);
+  box-shadow: var(--shadow-sm);
+}
+
+.lp-addons-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-bottom: 1.5rem;
+}
+
+.lp-addons-title {
+  margin: 0.6rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  color: var(--text-main);
+}
+
+.lp-addons-sub {
+  max-width: 520px;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--text-muted);
+}
+
+.lp-addons-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.lp-addon-card {
+  padding: 1.25rem;
+  border: 1px solid var(--border-color);
+  border-radius: calc(var(--border-radius) - 6px);
+  background-color: var(--bg-color);
+}
+
+.lp-addon-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.lp-addon-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background-color: var(--secondary-color);
+  color: var(--primary-color);
+}
+
+.lp-addon-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.lp-addon-price {
+  margin: 0.15rem 0 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--primary-color);
+}
+
+.lp-addon-price span {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.lp-addon-card .lp-plan-list {
+  flex: initial;
+  margin: 1rem 0 0;
+  gap: 0.6rem;
+}
+
+.lp-addon-card .lp-plan-item {
+  font-size: 0.86rem;
+}
+
+.lp-addon-note {
+  margin: 0.9rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--border-color);
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
 /* ── CTA penutup ── */
 
 .lp-cta-band {
@@ -3682,7 +3828,14 @@ tr:hover td {
   .lp-cta-band { padding: 3.5rem 1.25rem; }
   .lp-plans { gap: 1.5rem; }
   .lp-plan { padding: 2rem 1.5rem; }
+  .lp-addons { padding: 1.25rem; }
+  .lp-addons-head { flex-direction: column; gap: 0.75rem; }
+  .lp-addons-grid { grid-template-columns: 1fr; }
   .lp-hero-cta .btn { width: 100%; }
+}
+
+@media (max-width: 900px) {
+  .lp-addons-head { flex-direction: column; gap: 0.75rem; }
 }
 
 

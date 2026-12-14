@@ -7,6 +7,8 @@ import {
   PRO_ANNUAL_PRICE_IDR,
   ON_TABLE_ADDON_PRICE_IDR,
   INVENTORY_ADDON_PRICE_IDR,
+  PRO_BUNDLE_MONTHLY_PRICE_IDR,
+  PRO_BUNDLE_ANNUAL_PRICE_IDR,
 } from '@/lib/plan'
 import { formatRupiah } from '@/lib/format'
 
@@ -310,6 +312,45 @@ export default function UpgradeBanner({
       })}
     </div>
   )
+  const bundleButtonStyle = {
+    backgroundColor: 'transparent',
+    color: 'var(--primary-color)',
+    border: '1px dashed var(--primary-color)',
+    padding: '0.5rem 1rem',
+    borderRadius: '99px',
+    fontWeight: '700',
+    cursor: 'pointer',
+    fontSize: '0.82rem',
+  }
+  const bundleControls = (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '0.5rem',
+        flexWrap: 'wrap',
+        marginTop: '0.25rem',
+      }}
+    >
+      <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+        Bundling lengkap (PRO + 2 add-on):
+      </span>
+      <button
+        onClick={() => handleUpgrade('bundle')}
+        disabled={loading}
+        style={bundleButtonStyle}
+      >
+        {loading ? '...' : `Bulanan ${formatRupiah(PRO_BUNDLE_MONTHLY_PRICE_IDR)}`}
+      </button>
+      <button
+        onClick={() => handleUpgrade('bundle_annual')}
+        disabled={loading}
+        style={bundleButtonStyle}
+      >
+        {loading ? '...' : `Tahunan ${formatRupiah(PRO_BUNDLE_ANNUAL_PRICE_IDR)}`}
+      </button>
+    </div>
+  )
 
   // === PRO tier: show expiry info instead ===
   if (subscriptionTier !== 'FREE') {
@@ -322,14 +363,16 @@ export default function UpgradeBanner({
           {statusMessage}
           {pendingNotice}
           {addonControls}
+          {bundleControls}
         </div>
       )
     }
 
     // Uji coba 30 hari: tampilkan hitung mundur dan tombol berlangganan
     // SELALU (bukan hanya 7 hari terakhir), karena setelah habis fitur PRO
-    // terkunci. Add-on tidak ditawarkan di sini: umurnya mengikuti PRO dan
-    // akan mati bersama uji coba bila tidak berlangganan.
+    // terkunci. Add-on tetap boleh dibeli saat uji coba: masa aktifnya
+    // mengikuti PRO, jadi ikut terkunci kalau uji coba berakhir tanpa
+    // berlangganan.
     if (trialEndDate) {
       const trialExpiry = new Date(trialEndDate)
 
@@ -406,6 +449,7 @@ export default function UpgradeBanner({
 
           <div style={{ marginTop: '0.5rem' }}>
             {addonControls}
+            {bundleControls}
           </div>
         </div>
       )
@@ -445,6 +489,7 @@ export default function UpgradeBanner({
           </div>
           <div style={{ marginTop: '0.5rem' }}>
             {addonControls}
+            {bundleControls}
           </div>
           {isExpiringSoon && (
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -564,6 +609,8 @@ export default function UpgradeBanner({
           </button>
         </div>
       </div>
+
+      {bundleControls}
     </div>
   )
 }

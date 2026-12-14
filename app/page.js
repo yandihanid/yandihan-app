@@ -397,8 +397,9 @@ export default function Home() {
                 Harga yang bisa dihitung
               </h2>
               <p className="lp-section-sub">
-                Coba semua fitur PRO gratis 30 hari. Berlangganan hanya kalau Anda butuh
-                lebih dari satu kasir atau fitur premium setelahnya.
+                Mulai dengan uji coba 30 hari. Setelah itu pilih PRO atau bundling
+                lengkap; add-on bisa diaktifkan kapan saja dari halaman Langganan di
+                dashboard.
               </p>
             </div>
 

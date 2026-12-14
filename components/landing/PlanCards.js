@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { CheckCircle2 } from 'lucide-react'
+import { Boxes, CheckCircle2, QrCode } from 'lucide-react'
 import {
   PRO_PRICE_IDR,
   PRO_ANNUAL_PRICE_IDR,
@@ -9,147 +9,201 @@ import {
   PRO_BUNDLE_MONTHLY_PRICE_IDR,
   PRO_BUNDLE_ANNUAL_PRICE_IDR,
 } from '@/lib/plan'
-import { TRIAL_FEATURES, ON_TABLE_ADDON_FEATURES, PRO_FEATURES, INVENTORY_ADDON_FEATURES, BUNDLE_FEATURES } from '@/lib/plans.content'
+import {
+  TRIAL_FEATURES,
+  ON_TABLE_ADDON_FEATURES,
+  PRO_FEATURES,
+  INVENTORY_ADDON_FEATURES,
+  BUNDLE_FEATURES,
+} from '@/lib/plans.content'
 import { formatRupiah } from '@/lib/format'
 
 /**
  * Kartu harga, dipakai landing page dan /pricing. Server Component.
  *
- * Harga PRO dibaca dari PRO_PRICE_IDR dan PRO_ANNUAL_PRICE_IDR.
- * Menyediakan opsi bulanan dan tahunan (Rp 990.000/tahun = Rp 82.500/bulan).
+ * Struktur sengaja dibagi dua:
+ *   1. Paket utama (uji coba, PRO, bundling) — yang bisa langsung dipilih.
+ *   2. Add-on — hanya informasi, tanpa tombol beli. Add-on tidak bisa dibeli
+ *      sebelum PRO aktif; pembeliannya dilakukan dari halaman Langganan di
+ *      dashboard. Tombol "Aktifkan Add-on" di sini dulu menyesatkan karena
+ *      mengarah ke halaman yang belum tentu punya langganan aktif.
+ *
+ * Semua harga dibaca dari lib/plan.js supaya tidak ada angka yang menyimpang
+ * dari yang benar-benar ditagih.
  */
 export default function PlanCards({ headingLevel: H = 'h3' }) {
+  const proAnnualSaving = PRO_PRICE_IDR * 12 - PRO_ANNUAL_PRICE_IDR
+  const bundleMonthlySaving =
+    PRO_PRICE_IDR +
+    ON_TABLE_ADDON_PRICE_IDR +
+    INVENTORY_ADDON_PRICE_IDR -
+    PRO_BUNDLE_MONTHLY_PRICE_IDR
+  const bundleAnnualPerMonth = Math.round(PRO_BUNDLE_ANNUAL_PRICE_IDR / 12)
+
   return (
-    <div className="lp-plans">
-      <article className="lp-plan">
-        <span className="lp-plan-tag">UJI COBA</span>
-        <H className="lp-plan-price">
-          Rp 0 <span className="lp-plan-period">/ 30 hari pertama</span>
-        </H>
-        <p className="lp-plan-desc">
-          Coba semua fitur PRO gratis selama 30 hari. Tanpa kartu kredit dan tanpa
-          perpanjangan otomatis — setelah itu putuskan mau berlangganan atau lanjut
-          dengan batas 1 kasir.
-        </p>
+    <div className="lp-pricing">
+      <div className="lp-plans">
+        <article className="lp-plan">
+          <span className="lp-plan-tag">UJI COBA</span>
+          <H className="lp-plan-price">
+            Rp 0 <span className="lp-plan-period">/ 30 hari pertama</span>
+          </H>
+          <p className="lp-plan-desc">
+            Coba semua fitur PRO gratis selama 30 hari. Tanpa kartu kredit dan tanpa
+            perpanjangan otomatis — setelah itu putuskan mau berlangganan atau lanjut
+            dengan batas 1 kasir.
+          </p>
 
-        <ul className="lp-plan-list">
-          {TRIAL_FEATURES.map((f) => (
-            <FeatureItem key={f.label} feature={f} color="var(--success-color)" />
-          ))}
-        </ul>
+          <ul className="lp-plan-list">
+            {TRIAL_FEATURES.map((f) => (
+              <FeatureItem key={f.label} feature={f} color="var(--success-color)" />
+            ))}
+          </ul>
 
-        <Link href="/signup" className="btn btn-secondary lp-plan-cta">
-          Mulai Uji Coba 30 Hari
-        </Link>
-      </article>
+          <Link href="/signup" className="btn btn-secondary lp-plan-cta">
+            Mulai Uji Coba 30 Hari
+          </Link>
+          <p className="lp-plan-note">
+            Tanpa kartu kredit. Tidak ada penagihan otomatis.
+          </p>
+        </article>
 
-      <article className="lp-plan lp-plan-featured">
-        <span className="lp-plan-ribbon">HEMAT 17% TAHUNAN</span>
-        <span className="lp-plan-tag">PRO</span>
-        <H className="lp-plan-price">
-          {formatRupiah(PRO_PRICE_IDR)} <span className="lp-plan-period">/ bulan</span>
-        </H>
-        <p style={{ margin: '-0.25rem 0 0.5rem', fontSize: '0.875rem', color: 'var(--primary-color)', fontWeight: 600 }}>
-          Atau {formatRupiah(PRO_ANNUAL_PRICE_IDR)} / tahun (setara {formatRupiah(PRO_ANNUAL_PRICE_IDR / 12)}/bln)
-        </p>
-        <p className="lp-plan-desc">
-          Untuk toko yang sudah punya pegawai dan pelanggan langganan. Tersedia langganan bulanan maupun tahunan, tanpa perpanjangan paksa.
-        </p>
+        <article className="lp-plan lp-plan-featured">
+          <span className="lp-plan-ribbon">PALING POPULER</span>
+          <span className="lp-plan-tag">PRO</span>
+          <H className="lp-plan-price">
+            {formatRupiah(PRO_PRICE_IDR)} <span className="lp-plan-period">/ bulan</span>
+          </H>
+          <p className="lp-plan-billing">
+            atau <strong>{formatRupiah(PRO_ANNUAL_PRICE_IDR)}</strong> / tahun
+            <span className="lp-plan-save">
+              hemat {formatRupiah(proAnnualSaving)}
+            </span>
+          </p>
+          <p className="lp-plan-desc">
+            Untuk toko yang sudah punya pegawai dan pelanggan langganan. Kasir tanpa
+            batas, loyalitas, dan laporan lanjutan. Tanpa perpanjangan paksa.
+          </p>
 
-        <ul className="lp-plan-list">
-          {PRO_FEATURES.map((f) => (
-            <FeatureItem key={f.label} feature={f} color="var(--primary-color)" />
-          ))}
-        </ul>
+          <ul className="lp-plan-list">
+            {PRO_FEATURES.map((f) => (
+              <FeatureItem key={f.label} feature={f} color="var(--primary-color)" />
+            ))}
+          </ul>
 
-        <Link href="/login?next=/dashboard" className="btn btn-primary lp-plan-cta">
-          Berlangganan PRO
-        </Link>
-        <p className="lp-plan-note">
-          Pembayaran dilakukan dari dashboard setelah Anda masuk. Belum punya akun?{' '}
-          <Link href="/signup">Daftar gratis dulu</Link> — upgrade bisa kapan saja.
-        </p>
-      </article>
+          <Link href="/login?next=/dashboard/billing" className="btn btn-primary lp-plan-cta">
+            Mulai Berlangganan PRO
+          </Link>
+          <p className="lp-plan-note">
+            Pembayaran dari dashboard setelah masuk. Belum punya akun?{' '}
+            <Link href="/signup">Daftar gratis dulu</Link>.
+          </p>
+        </article>
 
-      <article className="lp-plan">
-        <span className="lp-plan-tag">ADD-ON</span>
-        <H className="lp-plan-price">
-          {formatRupiah(ON_TABLE_ADDON_PRICE_IDR)} <span className="lp-plan-period">/ bulan</span>
-        </H>
-        <p style={{ margin: '-0.25rem 0 0.5rem', fontSize: '0.875rem', color: 'var(--primary-color)', fontWeight: 600 }}>
-          Total PRO + On the Table {formatRupiah(PRO_ON_TABLE_MONTHLY_PRICE_IDR)} / bulan
-        </p>
-        <p className="lp-plan-desc">
-          Tambahan untuk toko F&B yang ingin pelanggan memesan langsung dari meja. Hanya tersedia
-          jika langganan PRO aktif.
-        </p>
+        <article className="lp-plan lp-plan-bundle">
+          <span className="lp-plan-ribbon">PALING HEMAT</span>
+          <span className="lp-plan-tag">BUNDLING</span>
+          <H className="lp-plan-price">
+            {formatRupiah(PRO_BUNDLE_MONTHLY_PRICE_IDR)}{' '}
+            <span className="lp-plan-period">/ bulan</span>
+          </H>
+          <p className="lp-plan-billing">
+            atau <strong>{formatRupiah(PRO_BUNDLE_ANNUAL_PRICE_IDR)}</strong> / tahun
+            <span className="lp-plan-save">
+              setara {formatRupiah(bundleAnnualPerMonth)}/bln
+            </span>
+          </p>
+          <p className="lp-plan-desc">
+            PRO + On the Table + Inventory Gudang dalam satu pembayaran. Hemat{' '}
+            {formatRupiah(bundleMonthlySaving)}/bulan dibanding beli satuan.
+          </p>
 
-        <ul className="lp-plan-list">
-          {ON_TABLE_ADDON_FEATURES.map((f) => (
-            <FeatureItem key={f.label} feature={f} color="var(--primary-color)" />
-          ))}
-        </ul>
+          <ul className="lp-plan-list">
+            {BUNDLE_FEATURES.map((f) => (
+              <FeatureItem key={f.label} feature={f} color="var(--primary-color)" />
+            ))}
+          </ul>
 
-        <Link href="/login?next=/dashboard/billing" className="btn btn-secondary lp-plan-cta">
-          Aktifkan Add-on
-        </Link>
-        <p className="lp-plan-note">
-          Add-on dibeli terpisah dari dashboard dan mengikuti masa aktif langganan PRO.
-        </p>
-      </article>
+          <Link href="/login?next=/dashboard/billing" className="btn btn-primary lp-plan-cta">
+            Ambil Paket Bundling
+          </Link>
+          <p className="lp-plan-note">
+            Satu pembayaran untuk ketiganya. Belum punya akun?{' '}
+            <Link href="/signup">Daftar gratis dulu</Link>.
+          </p>
+        </article>
+      </div>
 
-      <article className="lp-plan">
-        <span className="lp-plan-tag">ADD-ON</span>
-        <H className="lp-plan-price">
-          {formatRupiah(INVENTORY_ADDON_PRICE_IDR)} <span className="lp-plan-period">/ bulan</span>
-        </H>
-        <p className="lp-plan-desc">
-          Kontrol stok bahan baku, resep (auto-potong saat terjual), dan stok opname untuk kafe/resto.
-          Tersedia jika langganan PRO aktif.
-        </p>
+      <section className="lp-addons" aria-labelledby="lp-addons-title">
+        <div className="lp-addons-head">
+          <div>
+            <span className="lp-plan-tag">ADD-ON OPSIONAL</span>
+            <h3 id="lp-addons-title" className="lp-addons-title">
+              Tambahan setelah PRO aktif
+            </h3>
+          </div>
+          <p className="lp-addons-sub">
+            Add-on tidak dibeli dari halaman ini. Setelah berlangganan PRO, buka{' '}
+            <strong>Langganan</strong> di dashboard untuk mengaktifkan add-on yang
+            dibutuhkan. Ingin keduanya sekaligus? Pilih paket bundling di atas.
+          </p>
+        </div>
 
-        <ul className="lp-plan-list">
-          {INVENTORY_ADDON_FEATURES.map((f) => (
-            <FeatureItem key={f.label} feature={f} color="var(--primary-color)" />
-          ))}
-        </ul>
+        <div className="lp-addons-grid">
+          <article className="lp-addon-card">
+            <div className="lp-addon-head">
+              <span className="lp-addon-icon" aria-hidden="true">
+                <QrCode size={20} />
+              </span>
+              <div>
+                <h4 className="lp-addon-title">On the Table</h4>
+                <p className="lp-addon-price">
+                  {formatRupiah(ON_TABLE_ADDON_PRICE_IDR)}
+                  <span> / bulan</span>
+                </p>
+              </div>
+            </div>
 
-        <Link href="/login?next=/dashboard/billing" className="btn btn-secondary lp-plan-cta">
-          Aktifkan Add-on Inventory
-        </Link>
-        <p className="lp-plan-note">
-          Beli dari halaman Langganan setelah PRO aktif. Menu Bahan Baku langsung
-          terbuka begitu pembayaran dikonfirmasi.
-        </p>
-      </article>
+            <ul className="lp-plan-list">
+              {ON_TABLE_ADDON_FEATURES.map((f) => (
+                <FeatureItem key={f.label} feature={f} color="var(--primary-color)" />
+              ))}
+            </ul>
 
-      <article className="lp-plan lp-plan-featured">
-        <span className="lp-plan-ribbon">HEMAT {formatRupiah(PRO_PRICE_IDR + ON_TABLE_ADDON_PRICE_IDR + INVENTORY_ADDON_PRICE_IDR - PRO_BUNDLE_MONTHLY_PRICE_IDR)}/BLN</span>
-        <span className="lp-plan-tag">BUNDLING</span>
-        <H className="lp-plan-price">
-          {formatRupiah(PRO_BUNDLE_MONTHLY_PRICE_IDR)} <span className="lp-plan-period">/ bulan</span>
-        </H>
-        <p style={{ margin: '-0.25rem 0 0.5rem', fontSize: '0.875rem', color: 'var(--primary-color)', fontWeight: 600 }}>
-          Atau {formatRupiah(PRO_BUNDLE_ANNUAL_PRICE_IDR)} / tahun (normal {formatRupiah(PRO_PRICE_IDR + ON_TABLE_ADDON_PRICE_IDR + INVENTORY_ADDON_PRICE_IDR)}/bln)
-        </p>
-        <p className="lp-plan-desc">
-          Paket lengkap untuk kafe &amp; restoran rintisan: PRO + On the Table + Inventory Gudang.
-        </p>
+            <p className="lp-addon-note">
+              Butuh PRO aktif. Total PRO + On the Table{' '}
+              {formatRupiah(PRO_ON_TABLE_MONTHLY_PRICE_IDR)}/bulan. Aktif 30 hari per
+              pembelian.
+            </p>
+          </article>
 
-        <ul className="lp-plan-list">
-          {BUNDLE_FEATURES.map((f) => (
-            <FeatureItem key={f.label} feature={f} color="var(--primary-color)" />
-          ))}
-        </ul>
+          <article className="lp-addon-card">
+            <div className="lp-addon-head">
+              <span className="lp-addon-icon" aria-hidden="true">
+                <Boxes size={20} />
+              </span>
+              <div>
+                <h4 className="lp-addon-title">Inventory Gudang</h4>
+                <p className="lp-addon-price">
+                  {formatRupiah(INVENTORY_ADDON_PRICE_IDR)}
+                  <span> / bulan</span>
+                </p>
+              </div>
+            </div>
 
-        <Link href="/login?next=/dashboard/billing" className="btn btn-primary lp-plan-cta">
-          Pilih Paket Bundling
-        </Link>
-        <p className="lp-plan-note">
-          Aktivasi dari dashboard setelah masuk. Belum punya akun?{' '}
-          <Link href="/signup">Daftar gratis dulu</Link>.
-        </p>
-      </article>
+            <ul className="lp-plan-list">
+              {INVENTORY_ADDON_FEATURES.map((f) => (
+                <FeatureItem key={f.label} feature={f} color="var(--primary-color)" />
+              ))}
+            </ul>
+
+            <p className="lp-addon-note">
+              Butuh PRO aktif. Menu Bahan Baku, resep, dan stok opname langsung terbuka
+              setelah pembayaran dikonfirmasi.
+            </p>
+          </article>
+        </div>
+      </section>
     </div>
   )
 }

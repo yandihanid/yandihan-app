@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowRight, Package, ShieldCheck, Users } from 'lucide-react'
+import { ArrowRight, Boxes, Package, ShieldCheck, Users } from 'lucide-react'
 import SiteHeader from '@/components/landing/SiteHeader'
 import SiteFooter from '@/components/landing/SiteFooter'
 import FaqAccordion from '@/components/landing/FaqAccordion'
@@ -53,6 +53,12 @@ const DETAILS = [
     title: 'Bagaimana cara membayarnya?',
     desc: 'Lewat Xendit, dari dalam dashboard setelah Anda masuk. Pilihan yang muncul di halaman pembayaran mengikuti metode yang tersedia di sana, seperti transfer bank, QRIS, atau e-wallet. Masa aktif ditambah 30 hari sejak pembayaran dikonfirmasi, dan kalau diperpanjang sebelum habis, sisa harinya tidak hangus melainkan ditambahkan di atasnya.',
   },
+  {
+    icon: Boxes,
+    tone: 'lp-icon-amber',
+    title: 'Kapan add-on bisa diaktifkan?',
+    desc: 'Add-on On the Table dan Inventory Gudang hanya berlaku di atas langganan PRO. Setelah PRO aktif, buka halaman Langganan di dashboard dan beli add-on yang dibutuhkan; masing-masing aktif 30 hari per pembelian. Kalau ingin keduanya sekaligus, pilih paket bundling agar lebih hemat.',
+  },
 ]
 
 const BILLING_FAQ = [
@@ -83,8 +89,9 @@ export default function PricingPage() {
                 Harga yang bisa dihitung
               </h1>
               <p className="lp-section-sub">
-                Coba semua fitur PRO gratis 30 hari. Berlangganan hanya kalau Anda butuh
-                lebih dari satu kasir atau fitur premium setelahnya.
+                Mulai dengan uji coba 30 hari. Setelah itu pilih PRO atau bundling
+                lengkap; add-on bisa diaktifkan kapan saja dari halaman Langganan di
+                dashboard.
               </p>
             </div>
 

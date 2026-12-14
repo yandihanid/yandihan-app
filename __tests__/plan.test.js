@@ -13,6 +13,8 @@ import {
   nextInventoryUntil,
   PRO_MONTHLY_PRICE_IDR,
   PRO_ON_TABLE_MONTHLY_PRICE_IDR,
+  PRO_BUNDLE_MONTHLY_PRICE_IDR,
+  PRO_BUNDLE_ANNUAL_PRICE_IDR,
   PLAN_LIMITS,
   ON_TABLE_ADDON_DAYS,
   INVENTORY_ADDON_DAYS,
@@ -132,6 +134,11 @@ describe('plan helpers', () => {
 
     it('PRO + On the Table = Rp 148.000', () => {
       expect(PRO_ON_TABLE_MONTHLY_PRICE_IDR).toBe(148000)
+    })
+
+    it('Bundling bulanan Rp 179.000 dan tahunan Rp 1.790.000', () => {
+      expect(PRO_BUNDLE_MONTHLY_PRICE_IDR).toBe(179000)
+      expect(PRO_BUNDLE_ANNUAL_PRICE_IDR).toBe(1790000)
     })
   })
 

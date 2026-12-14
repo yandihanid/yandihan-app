@@ -11,7 +11,7 @@ vi.mock('@/lib/xendit', () => ({
   isXenditPaidStatus,
 }))
 
-import { applyPaidInvoice } from '@/lib/subscriptionOrders'
+import { applyPaidInvoice, isBundleOrder } from '@/lib/subscriptionOrders'
 
 const NOW = Date.UTC(2026, 0, 1, 0, 0, 0)
 const DAY = 24 * 60 * 60 * 1000
@@ -34,11 +34,12 @@ function makeQuery({ maybeSingle, updateError = null } = {}) {
   return query
 }
 
-function makeService({ orderQuery, storeQuery }) {
+function makeService({ orderQuery, storeQuery, rpc = vi.fn() }) {
   return {
     from: vi.fn((table) =>
       table === 'subscription_orders' ? orderQuery : storeQuery
     ),
+    rpc,
   }
 }
 
@@ -236,5 +237,153 @@ describe('applyPaidInvoice untuk add-on Inventory Gudang', () => {
 
     expect(result.applied).toBe(true)
     expect(result.expiresAt).toBe(new Date(remaining + 30 * DAY).toISOString())
+  })
+})
+
+describe('applyPaidInvoice untuk paket bundling', () => {
+  const bundleOrder = {
+    order_id: 'order-bundle-1',
+    store_id: 'store-1',
+    amount: 179000,
+    plan: 'PRO_BUNDLE',
+    consumed_at: null,
+  }
+  const bundleInvoice = {
+    id: 'invoice-bundle-1',
+    external_id: 'order-bundle-1',
+    amount: 179000,
+    status: 'PAID',
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
+    isXenditPaidStatus.mockReturnValue(true)
+  })
+
+  it('mendeteksi plan bundling bulanan dan tahunan', () => {
+    expect(isBundleOrder({ plan: 'PRO_BUNDLE' })).toBe(true)
+    expect(isBundleOrder({ plan: 'PRO_BUNDLE_ANNUAL' })).toBe(true)
+    expect(isBundleOrder({ plan: 'PRO' })).toBe(false)
+    expect(isBundleOrder({ plan: 'INVENTORY_ADDON' })).toBe(false)
+  })
+
+  it('memperpanjang PRO dan mengaktifkan kedua add-on sampai tanggal berakhir', async () => {
+    const newEnd = new Date(NOW + 30 * DAY).toISOString()
+    const orderQuery = makeQuery({
+      maybeSingle: { data: { order_id: bundleOrder.order_id }, error: null },
+    })
+    const storeQuery = makeQuery({
+      maybeSingle: {
+        data: { on_table_until: null, inventory_until: null },
+        error: null,
+      },
+    })
+    const rpc = vi.fn().mockResolvedValue({
+      data: [
+        {
+          applied: true,
+          reason: 'applied',
+          store_id: 'store-1',
+          subscription_end_date: newEnd,
+        },
+      ],
+      error: null,
+    })
+
+    const result = await applyPaidInvoice(
+      makeService({ orderQuery, storeQuery, rpc }),
+      bundleOrder,
+      bundleInvoice
+    )
+
+    expect(result.applied).toBe(true)
+    expect(result.bundle).toBe(true)
+    expect(rpc).toHaveBeenCalledWith(
+      'consume_subscription_order',
+      expect.objectContaining({ p_days: 30 })
+    )
+    expect(storeQuery.updatePayloads[0]).toEqual(
+      expect.objectContaining({
+        trial_ends_at: null,
+        on_table_enabled: true,
+        inventory_enabled: true,
+        on_table_until: newEnd,
+        inventory_until: newEnd,
+      })
+    )
+  })
+
+  it('tidak memundurkan add-on yang masa aktifnya lebih panjang', async () => {
+    const newEnd = new Date(NOW + 30 * DAY).toISOString()
+    const later = new Date(NOW + 60 * DAY).toISOString()
+    const orderQuery = makeQuery({
+      maybeSingle: { data: { order_id: bundleOrder.order_id }, error: null },
+    })
+    const storeQuery = makeQuery({
+      maybeSingle: {
+        data: { on_table_until: later, inventory_until: later },
+        error: null,
+      },
+    })
+    const rpc = vi.fn().mockResolvedValue({
+      data: [
+        {
+          applied: true,
+          reason: 'applied',
+          store_id: 'store-1',
+          subscription_end_date: newEnd,
+        },
+      ],
+      error: null,
+    })
+
+    await applyPaidInvoice(
+      makeService({ orderQuery, storeQuery, rpc }),
+      bundleOrder,
+      bundleInvoice
+    )
+
+    expect(storeQuery.updatePayloads[0]).toEqual(
+      expect.objectContaining({
+        on_table_until: later,
+        inventory_until: later,
+      })
+    )
+  })
+
+  it('bundling tahunan memakai 365 hari', async () => {
+    const annualOrder = { ...bundleOrder, plan: 'PRO_BUNDLE_ANNUAL', amount: 1790000 }
+    const annualInvoice = { ...bundleInvoice, amount: 1790000 }
+    const newEnd = new Date(NOW + 365 * DAY).toISOString()
+    const orderQuery = makeQuery({
+      maybeSingle: { data: { order_id: annualOrder.order_id }, error: null },
+    })
+    const storeQuery = makeQuery({
+      maybeSingle: { data: { on_table_until: null, inventory_until: null }, error: null },
+    })
+    const rpc = vi.fn().mockResolvedValue({
+      data: [
+        {
+          applied: true,
+          reason: 'applied',
+          store_id: 'store-1',
+          subscription_end_date: newEnd,
+        },
+      ],
+      error: null,
+    })
+
+    await applyPaidInvoice(
+      makeService({ orderQuery, storeQuery, rpc }),
+      annualOrder,
+      annualInvoice
+    )
+
+    expect(rpc).toHaveBeenCalledWith(
+      'consume_subscription_order',
+      expect.objectContaining({ p_days: 365 })
+    )
   })
 })

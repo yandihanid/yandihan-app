@@ -7,6 +7,8 @@ import {
   PRO_ANNUAL_PRICE_IDR,
   ON_TABLE_ADDON_PRICE_IDR,
   INVENTORY_ADDON_PRICE_IDR,
+  PRO_BUNDLE_MONTHLY_PRICE_IDR,
+  PRO_BUNDLE_ANNUAL_PRICE_IDR,
   isPro,
 } from '@/lib/plan'
 import { createXenditInvoice } from '@/lib/xendit'
@@ -23,7 +25,17 @@ export async function POST(req) {
     const rate = await checkRateLimit(`payment:create:${user.id}`, { limit: 10, windowSeconds: 300 })
     if (!rate.allowed) return tooManyRequests(rate.retryAfter)
 
-    const isAnnual = planType === 'annual'
+    const isBundleAnnual =
+      planType === 'bundle_annual' ||
+      planType === 'bundle-annual' ||
+      planType === 'bundling_annual'
+    const isBundle =
+      isBundleAnnual ||
+      planType === 'bundle' ||
+      planType === 'bundling' ||
+      planType === 'pro_bundle' ||
+      addOn === 'bundle'
+    const isAnnual = planType === 'annual' || isBundleAnnual
     const isOnTableAddon =
       planType === 'on_table_addon' ||
       planType === 'on_table' ||
@@ -54,6 +66,10 @@ export async function POST(req) {
       ? ON_TABLE_ADDON_PRICE_IDR
       : isInventoryAddon
       ? INVENTORY_ADDON_PRICE_IDR
+      : isBundle
+      ? isBundleAnnual
+        ? PRO_BUNDLE_ANNUAL_PRICE_IDR
+        : PRO_BUNDLE_MONTHLY_PRICE_IDR
       : isAnnual
       ? PRO_ANNUAL_PRICE_IDR
       : PRO_PRICE_IDR
@@ -62,6 +78,10 @@ export async function POST(req) {
       ? 'ON_TABLE_ADDON'
       : isInventoryAddon
       ? 'INVENTORY_ADDON'
+      : isBundle
+      ? isBundleAnnual
+        ? 'PRO_BUNDLE_ANNUAL'
+        : 'PRO_BUNDLE'
       : isAnnual
       ? 'PRO_ANNUAL'
       : 'PRO'
@@ -69,6 +89,10 @@ export async function POST(req) {
       ? 'Yandihan Kasir - Add-on On the Table'
       : isInventoryAddon
       ? 'Yandihan Kasir - Add-on Inventory Gudang'
+      : isBundle
+      ? isBundleAnnual
+        ? 'Yandihan Kasir - Bundling 1 tahun (PRO + 2 add-on)'
+        : 'Yandihan Kasir - Bundling 1 bulan (PRO + 2 add-on)'
       : isAnnual
       ? 'Yandihan Kasir PRO - 1 tahun (Tahunan)'
       : 'Yandihan Kasir PRO - 1 bulan'
@@ -76,6 +100,10 @@ export async function POST(req) {
       ? 'ON-TABLE'
       : isInventoryAddon
       ? 'INVENTORY'
+      : isBundle
+      ? isBundleAnnual
+        ? 'BUNDLE-1Y'
+        : 'BUNDLE-1M'
       : isAnnual
       ? 'PRO-1Y'
       : 'PRO-1M'
