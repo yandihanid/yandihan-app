@@ -17,7 +17,7 @@ const { test, expect } = require('@playwright/test')
 test('landing tampil dengan judul dan CTA utama', async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveTitle(/Yandihan/)
-  await expect(page.getByText('Mulai Gratis Sekarang').first()).toBeVisible()
+  await expect(page.getByText('Mulai Uji Coba 30 Hari').first()).toBeVisible()
 })
 
 test('halaman login dashboard menampilkan form email dan kata sandi', async ({ page }) => {

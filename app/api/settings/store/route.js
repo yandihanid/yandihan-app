@@ -28,7 +28,7 @@ import { requireStoreOwnership } from '@/lib/dal'
 // `on_table_enabled` sengaja TIDAK ada di sini. Itu penanda fitur berbayar,
 // bukan preferensi tampilan: hanya invoice add-on yang sudah lunas (lihat
 // lib/subscriptionOrders.js) yang boleh menyalakannya. Kalau endpoint ini
-// menerimanya, pemilik bisa mengaktifkan add-on Rp50.000/bulan tanpa membayar.
+// menerimanya, pemilik bisa mengaktifkan add-on Rp49.000/bulan tanpa membayar.
 const ALLOWED_FIELDS = [
   'receipt_required',
   'require_customer_name',

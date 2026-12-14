@@ -29,7 +29,7 @@ async function createStoreWithKasirAndProduct(page, { stamp, productName, stock 
 
   await page.goto('/')
   await expect(page).toHaveTitle(/Yandihan/)
-  await page.getByRole('link', { name: 'Mulai Gratis Sekarang' }).click()
+  await page.getByRole('link', { name: 'Mulai Uji Coba 30 Hari' }).click()
   // Timeout panjang: route pertama di server dev bisa lama dikompilasi.
   await expect(page).toHaveURL('/signup', { timeout: 30_000 })
   await page.fill('input[type="email"]', `owner-single-${stamp}@example.com`)

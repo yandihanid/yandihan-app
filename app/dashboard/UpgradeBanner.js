@@ -2,7 +2,7 @@
 
 import { useCallback, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
-import { PRO_PRICE_IDR, PRO_ANNUAL_PRICE_IDR } from '@/lib/plan'
+import { PRO_PRICE_IDR, PRO_ANNUAL_PRICE_IDR, ON_TABLE_ADDON_PRICE_IDR } from '@/lib/plan'
 import { formatRupiah } from '@/lib/format'
 
 // Harga dibaca dari PRO_PRICE_IDR, tidak lagi ditulis ulang di sini. Sebelumnya
@@ -266,7 +266,7 @@ export default function UpgradeBanner({
               fontSize: '0.85rem'
             }}
           >
-            {loading ? '...' : 'Perpanjang +30 hari (+Rp 50.000)'}
+            {loading ? '...' : `Perpanjang +30 hari (+${formatRupiah(ON_TABLE_ADDON_PRICE_IDR)})`}
           </button>
         )}
       </div>
@@ -285,7 +285,7 @@ export default function UpgradeBanner({
           fontSize: '0.85rem'
         }}
       >
-        {loading ? '...' : 'Aktifkan On the Table (+Rp 50.000)'}
+        {loading ? '...' : `Aktifkan On the Table (+${formatRupiah(ON_TABLE_ADDON_PRICE_IDR)})`}
       </button>
     )
 

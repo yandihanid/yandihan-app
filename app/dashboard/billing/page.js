@@ -148,7 +148,7 @@ export default async function BillingPage() {
               <br />
               • Bulanan: <strong>{formatRupiah(PRO_PRICE_IDR)} / bulan</strong>
               <br />
-              • Tahunan: <strong>{formatRupiah(PRO_ANNUAL_PRICE_IDR)} / tahun</strong> (Hemat 17%, setara Rp 65.000/bln)
+              • Tahunan: <strong>{formatRupiah(PRO_ANNUAL_PRICE_IDR)} / tahun</strong> (Hemat 17%, setara {formatRupiah(PRO_ANNUAL_PRICE_IDR / 12)}/bln)
             </p>
           </div>
         </section>

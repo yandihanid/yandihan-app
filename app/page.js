@@ -21,6 +21,8 @@ import SiteFooter from '@/components/landing/SiteFooter'
 import FaqAccordion from '@/components/landing/FaqAccordion'
 import PlanCards from '@/components/landing/PlanCards'
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, LEGAL_ENTITY } from '@/lib/site'
+import { ON_TABLE_ADDON_PRICE_IDR, PRO_ON_TABLE_MONTHLY_PRICE_IDR } from '@/lib/plan'
+import { formatRupiah } from '@/lib/format'
 
 /**
  * Landing page. SERVER COMPONENT -- dan itu perubahan terpenting di file ini.
@@ -195,7 +197,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Apa itu On the Table dan berapa biayanya?',
-    a: 'On the Table adalah add-on untuk paket PRO. Pelanggan scan QR yang ditempel di meja, memesan menu bergambar, lalu membayar lewat Xendit. Pesanan masuk ke antrean kasir dan layar Kitchen Display System. Biayanya Rp 50.000 per bulan, sehingga total PRO + On the Table menjadi Rp 128.000 per bulan. Add-on hanya bisa dipakai selama langganan PRO aktif.',
+    a: `On the Table adalah add-on untuk paket PRO. Pelanggan scan QR yang ditempel di meja, memesan menu bergambar, lalu membayar lewat Xendit. Pesanan masuk ke antrean kasir dan layar Kitchen Display System. Biayanya ${formatRupiah(ON_TABLE_ADDON_PRICE_IDR)} per bulan, sehingga total PRO + On the Table menjadi ${formatRupiah(PRO_ON_TABLE_MONTHLY_PRICE_IDR)} per bulan. Add-on hanya bisa dipakai selama langganan PRO aktif.`,
   },
   {
     q: 'Apakah karyawan bisa membuka Kitchen Display System?',

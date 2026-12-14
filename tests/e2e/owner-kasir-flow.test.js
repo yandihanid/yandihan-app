@@ -22,7 +22,7 @@ test('owner membuat toko, menambah kasir, dan kasir login ke layar kasir', async
   await page.goto('/')
   await expect(page).toHaveTitle(/Yandihan/)
 
-  await page.getByRole('link', { name: 'Mulai Gratis Sekarang' }).click()
+  await page.getByRole('link', { name: 'Mulai Uji Coba 30 Hari' }).click()
   // Timeout panjang: rute pertama di server dev dingin bisa lama dikompilasi
   // (default 5 dtk terbukti flaky di mesin lokal/CI).
   await expect(page).toHaveURL('/signup', { timeout: 30_000 })

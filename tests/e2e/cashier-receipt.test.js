@@ -32,7 +32,7 @@ test('bukti QRIS tersimpan privat dan dibuka lewat signed URL', async ({ page, r
   // ── 1. Owner daftar ──
   await page.goto('/')
   await expect(page).toHaveTitle(/Yandihan/)
-  await page.getByRole('link', { name: 'Mulai Gratis Sekarang' }).click()
+  await page.getByRole('link', { name: 'Mulai Uji Coba 30 Hari' }).click()
   await expect(page).toHaveURL('/signup')
   await page.fill('input[type="email"]', `owner-receipt-${stamp}@example.com`)
   await page.fill('input#password', 'rahasia123')

@@ -16,7 +16,7 @@ import { formatRupiah } from '@/lib/format'
  * Kartu harga, dipakai landing page dan /pricing. Server Component.
  *
  * Harga PRO dibaca dari PRO_PRICE_IDR dan PRO_ANNUAL_PRICE_IDR.
- * Menyediakan opsi bulanan dan tahunan (Rp 780.000/tahun = Rp 65.000/bulan).
+ * Menyediakan opsi bulanan dan tahunan (Rp 990.000/tahun = Rp 82.500/bulan).
  */
 export default function PlanCards({ headingLevel: H = 'h3' }) {
   return (
@@ -50,7 +50,7 @@ export default function PlanCards({ headingLevel: H = 'h3' }) {
           {formatRupiah(PRO_PRICE_IDR)} <span className="lp-plan-period">/ bulan</span>
         </H>
         <p style={{ margin: '-0.25rem 0 0.5rem', fontSize: '0.875rem', color: 'var(--primary-color)', fontWeight: 600 }}>
-          Atau {formatRupiah(PRO_ANNUAL_PRICE_IDR)} / tahun (setara Rp 82.500/bln)
+          Atau {formatRupiah(PRO_ANNUAL_PRICE_IDR)} / tahun (setara {formatRupiah(PRO_ANNUAL_PRICE_IDR / 12)}/bln)
         </p>
         <p className="lp-plan-desc">
           Untuk toko yang sudah punya pegawai dan pelanggan langganan. Tersedia langganan bulanan maupun tahunan, tanpa perpanjangan paksa.
@@ -123,13 +123,13 @@ export default function PlanCards({ headingLevel: H = 'h3' }) {
       </article>
 
       <article className="lp-plan lp-plan-featured">
-        <span className="lp-plan-ribbon">HEMAT RP 38.000/BLN</span>
+        <span className="lp-plan-ribbon">HEMAT {formatRupiah(PRO_PRICE_IDR + ON_TABLE_ADDON_PRICE_IDR + INVENTORY_ADDON_PRICE_IDR - PRO_BUNDLE_MONTHLY_PRICE_IDR)}/BLN</span>
         <span className="lp-plan-tag">BUNDLING</span>
         <H className="lp-plan-price">
           {formatRupiah(PRO_BUNDLE_MONTHLY_PRICE_IDR)} <span className="lp-plan-period">/ bulan</span>
         </H>
         <p style={{ margin: '-0.25rem 0 0.5rem', fontSize: '0.875rem', color: 'var(--primary-color)', fontWeight: 600 }}>
-          Atau {formatRupiah(PRO_BUNDLE_ANNUAL_PRICE_IDR)} / tahun (normal Rp 217.000/bln)
+          Atau {formatRupiah(PRO_BUNDLE_ANNUAL_PRICE_IDR)} / tahun (normal {formatRupiah(PRO_PRICE_IDR + ON_TABLE_ADDON_PRICE_IDR + INVENTORY_ADDON_PRICE_IDR)}/bln)
         </p>
         <p className="lp-plan-desc">
           Paket lengkap untuk kafe &amp; restoran rintisan: PRO + On the Table + Inventory Gudang.
@@ -147,7 +147,6 @@ export default function PlanCards({ headingLevel: H = 'h3' }) {
         <p className="lp-plan-note">
           Aktivasi dari dashboard setelah masuk. Belum punya akun?{' '}
           <Link href="/signup">Daftar gratis dulu</Link>.
-        </p>
         </p>
       </article>
     </div>
