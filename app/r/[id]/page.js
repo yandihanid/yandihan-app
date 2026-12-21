@@ -1,6 +1,8 @@
 // KEAMANAN (temuan A4): halaman ini PUBLIK — link struk dibagikan ke pembeli.
 // Query harus tetap berupa allowlist kolom agar token kasir, kredensial sesi
-// kasir, dan PII pelanggan tidak pernah ikut terbaca atau ter-serialize ke HTML.
+// kasir, dan PII pelanggan (telepon, data loyalitas) tidak pernah ikut terbaca
+// atau ter-serialize ke HTML. `buyer_name` sengaja diambil karena memang
+// ditampilkan di struk (lihat halaman Kebijakan Privasi).
 import { createServiceClient } from '@/utils/supabase/service'
 import { createReceiptDisplayUrl } from '@/lib/receipts'
 import { formatDateTimeWib, formatRupiah, shortTxNumber } from '@/lib/format'
@@ -19,6 +21,7 @@ const RECEIPT_FIELDS = `
   discount_percent,
   product_name,
   payment_method,
+  buyer_name,
   receipt_url,
   receipt_path,
   promo_id,
@@ -44,6 +47,7 @@ const RECEIPT_FIELDS_WITHOUT_LOGO = `
   discount_percent,
   product_name,
   payment_method,
+  buyer_name,
   receipt_url,
   cash_received,
   change_amount,
@@ -63,6 +67,7 @@ const RECEIPT_FIELDS_WITHOUT_THEME = `
   discount_percent,
   product_name,
   payment_method,
+  buyer_name,
   receipt_url,
   cash_received,
   change_amount,
@@ -242,6 +247,12 @@ export default async function ReceiptPage({ params, searchParams }) {
             <span>Kasir:</span>
             <span>{tx.cashiers?.name || 'Kasir'}</span>
           </div>
+          {tx.buyer_name && (
+            <div className={styles.row}>
+              <span>Pembeli:</span>
+              <span>{tx.buyer_name}</span>
+            </div>
+          )}
           <div className={styles.row}>
             <span>Metode:</span>
             <span>{tx.payment_method}</span>
