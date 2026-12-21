@@ -2,7 +2,6 @@
 
 import { useCallback, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
-import BluetoothPrinterSelector from '@/components/BluetoothPrinterSelector'
 
 const PREFIX = 'yandihan_cashier_meta_'
 
@@ -48,7 +47,7 @@ function readCashierToken(storeId) {
 
 const serverSnapshot = () => null
 
-export default function PrintButton({ storeId, receipt }) {
+export default function PrintButton({ storeId }) {
   const router = useRouter()
   const getSnapshot = useCallback(() => readCashierToken(storeId), [storeId])
   const cashierToken = useSyncExternalStore(subscribe, getSnapshot, serverSnapshot)
@@ -91,13 +90,6 @@ export default function PrintButton({ storeId, receipt }) {
       >
         🖨️ Cetak Struk
       </button>
-      {storeId && (
-        <BluetoothPrinterSelector
-          storeId={storeId}
-          receipt={receipt}
-          className="bluetooth-print"
-        />
-      )}
     </div>
   )
 }

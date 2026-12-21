@@ -335,27 +335,7 @@ export default async function ReceiptPage({ params, searchParams }) {
           </footer>
         </article>
 
-        <PrintButton
-          storeId={tx.stores?.id ?? null}
-          receipt={{
-            storeName: tx.stores?.name || 'Toko',
-            address: tx.stores?.address || undefined,
-            phone: tx.stores?.phone || undefined,
-            items,
-            subtotal,
-            discount: loyaltyDiscountAmount,
-            promoDiscount,
-            promoName: promoName || undefined,
-            total: Number(tx.amount ?? 0),
-            paymentMethod: tx.payment_method,
-            cashReceived: tx.cash_received != null ? Number(tx.cash_received) : undefined,
-            change: tx.change_amount != null ? Number(tx.change_amount) : undefined,
-            dateTime: formatDateTimeWib(tx.created_at),
-            cashierName: tx.cashiers?.name || undefined,
-            queueNumber: tx.queue_number ?? undefined,
-            copy: isCopy,
-          }}
-        />
+        <PrintButton storeId={tx.stores?.id ?? null} />
       </main>
 
       <AutoPrint enabled={autoPrint} />
