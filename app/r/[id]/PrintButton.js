@@ -1,6 +1,6 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import BluetoothPrinterSelector from '@/components/BluetoothPrinterSelector'
 
@@ -17,13 +17,27 @@ const PREFIX = 'yandihan_cashier_meta_'
 // ada render berantai dan tidak ada hydration mismatch.
 const subscribe = () => () => {}
 
-function readCashierToken() {
+// Perangkat bisa menyimpan beberapa meta kasir sekaligus (misalnya owner
+// dengan lebih dari satu toko). Cocokkan store_id dengan toko struk ini agar
+// tombol tidak mengarah ke kasir toko lain; kalau tidak ada yang cocok,
+// sembunyikan tombolnya.
+function readCashierToken(storeId) {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i)
-      if (key && key.startsWith(PREFIX)) {
-        const token = key.slice(PREFIX.length)
-        if (token) return token
+      if (!key || !key.startsWith(PREFIX)) continue
+      const token = key.slice(PREFIX.length)
+      if (!token) continue
+      if (storeId == null) return token
+      let metaStoreId = null
+      try {
+        const meta = JSON.parse(localStorage.getItem(key) || 'null')
+        metaStoreId = meta?.store_id ?? meta?.stores?.id ?? null
+      } catch {
+        // Meta rusak: lewati, jangan sampai mengarah ke toko yang salah.
+      }
+      if (metaStoreId != null && String(metaStoreId) === String(storeId)) {
+        return token
       }
     }
   } catch {
@@ -36,7 +50,8 @@ const serverSnapshot = () => null
 
 export default function PrintButton({ storeId, receipt }) {
   const router = useRouter()
-  const cashierToken = useSyncExternalStore(subscribe, readCashierToken, serverSnapshot)
+  const getSnapshot = useCallback(() => readCashierToken(storeId), [storeId])
+  const cashierToken = useSyncExternalStore(subscribe, getSnapshot, serverSnapshot)
 
   return (
     <div
