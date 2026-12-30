@@ -14,6 +14,7 @@ import MobileNav from './MobileNav'
 export const PUBLIC_NAV_LINKS = [
   { href: '/#cara-kerja', label: 'Cara Kerja' },
   { href: '/#fitur', label: 'Fitur' },
+  { href: '/demo', label: 'Demo' },
   { href: '/pricing', label: 'Harga' },
   { href: '/alur-pembayaran', label: 'Alur Pembayaran' },
   { href: '/#faq', label: 'FAQ' },

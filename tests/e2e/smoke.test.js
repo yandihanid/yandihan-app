@@ -28,6 +28,32 @@ test('halaman login dashboard menampilkan form email dan kata sandi', async ({ p
   await expect(page.locator('button[type="submit"]')).toContainText('Masuk')
 })
 
+// /demo sepenuhnya berjalan di browser dengan data contoh, jadi aman diuji
+// di CI placeholder tanpa Supabase maupun env tambahan.
+test('demo interaktif: transaksi kasir muncul di dashboard dan dapur', async ({ page }) => {
+  await page.goto('/demo')
+  await expect(page).toHaveTitle(/Demo Interaktif/)
+  await expect(page.locator('#demo-title')).toContainText('langsung di browser')
+
+  await page.locator('button.pos-product', { hasText: 'Nasi Goreng Spesial' }).click()
+  await page.getByRole('button', { name: /QRIS \/ Transfer/ }).click()
+  await page.getByRole('button', { name: /^Bayar/ }).click()
+
+  const dialog = page.locator('dialog[open]')
+  await expect(dialog).toContainText('Struk pembayaran (demo)')
+  await dialog.getByRole('button', { name: 'Lihat Dashboard' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Ringkasan Toko' })).toBeVisible()
+  await expect(page.locator('table').getByText('DEMO-011')).toBeVisible()
+
+  await page.getByRole('tab', { name: /Dapur/ }).click()
+  await expect(page.getByText('A-012', { exact: true })).toBeVisible()
+  await expect(page.getByText('Baru', { exact: true })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Tandai Selesai' }).first().click()
+  await expect(page.getByText('Selesai (2)')).toBeVisible()
+})
+
 test('/api/health menjawab dengan status agregat', async ({ request }) => {
   const response = await request.get('/api/health')
   // 503 sah saat backend tidak terjangkau (mis. env placeholder CI):

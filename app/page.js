@@ -7,6 +7,7 @@ import {
   Clock3,
   MonitorSmartphone,
   PackageCheck,
+  PlayCircle,
   QrCode,
   Receipt,
   Send,
@@ -254,8 +255,9 @@ export default function Home() {
                   Mulai Uji Coba 30 Hari
                   <ArrowRight size={20} aria-hidden="true" />
                 </Link>
-                <Link href="/guide" className="btn btn-secondary btn-lg">
-                  Lihat Cara Kerjanya
+                <Link href="/demo" className="btn btn-secondary btn-lg">
+                  <PlayCircle size={20} aria-hidden="true" />
+                  Coba Demo Interaktif
                 </Link>
               </div>
 
@@ -436,10 +438,16 @@ export default function Home() {
               Buat akun, tambahkan satu produk, lalu kirim link kasirnya ke HP Anda sendiri.
               Lima menit cukup untuk tahu apakah ini cocok.
             </p>
-            <Link href="/signup" className="btn btn-primary btn-lg">
-              Mulai Uji Coba 30 Hari
-              <ArrowRight size={20} aria-hidden="true" />
-            </Link>
+            <div className="lp-cta-actions">
+              <Link href="/signup" className="btn btn-primary btn-lg">
+                Mulai Uji Coba 30 Hari
+                <ArrowRight size={20} aria-hidden="true" />
+              </Link>
+              <Link href="/demo" className="btn btn-secondary btn-lg">
+                <PlayCircle size={20} aria-hidden="true" />
+                Coba Demo Interaktif
+              </Link>
+            </div>
             {/* Hubungan merek -> badan hukum, dicantumkan juga di body halaman
                 utama (bukan hanya footer) supaya kepemilikan terlihat jelas dan
                 konsisten -- bagian dari syarat verifikasi merchant. */}

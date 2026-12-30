@@ -1,0 +1,1212 @@
+/* Gaya khusus halaman /demo. Token warna tetap memakai variabel global
+   supaya tampilannya satu bahasa dengan landing page dan layar kasir asli. */
+
+.shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.38);
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 30px 70px rgba(15, 23, 42, 0.14), 0 8px 24px rgba(37, 99, 235, 0.08);
+}
+
+/* ── Bilah atas bergaya browser ─────────────────────────────────────────── */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  border-bottom: 1px solid var(--border-color);
+  background: #f8fafc;
+}
+
+.browserChrome {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.35rem;
+}
+
+.browserChrome span {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+
+.dotRed { background: #f87171; }
+.dotAmber { background: #fbbf24; }
+.dotGreen { background: #34d399; }
+
+.address {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.address svg {
+  flex-shrink: 0;
+  color: var(--success-color);
+}
+
+.address span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resetBtn {
+  flex-shrink: 0;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.8rem;
+}
+
+/* ── Tab layar ──────────────────────────────────────────────────────────── */
+
+.tabs {
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+  background: #ffffff;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: var(--tap-target);
+  padding: 0.45rem 0.95rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out);
+}
+
+.tab:hover {
+  background: var(--secondary-color);
+  color: var(--primary-color);
+}
+
+.tabActive,
+.tabActive:hover {
+  background: var(--primary-color);
+  color: #ffffff;
+}
+
+.tabSuffix {
+  font-weight: 600;
+}
+
+.tabCount {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.tab:not(.tabActive) .tabCount {
+  background: var(--warning-light);
+  color: var(--warning-dark);
+}
+
+.panel {
+  padding: clamp(0.75rem, 2vw, 1.25rem);
+  background: var(--bg-color);
+}
+
+.disclaimer {
+  margin: 0;
+  padding: 0.8rem clamp(0.75rem, 2vw, 1.25rem);
+  border-top: 1px solid var(--border-color);
+  background: #ffffff;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* ── Kerangka bersama ───────────────────────────────────────────────────── */
+
+.pos,
+.dashboard,
+.kitchen {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.pos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.catalog,
+.cartCard,
+.panelCard {
+  min-width: 0;
+  padding: clamp(0.85rem, 2vw, 1.15rem);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.catalogHead,
+.dashHead,
+.cartHead,
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.catalogHead {
+  margin-bottom: 0.85rem;
+}
+
+.panelTitle {
+  margin: 0;
+  color: var(--text-main);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+}
+
+.panelSub {
+  margin: 0.15rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.catalogCount {
+  flex-shrink: 0;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--secondary-color);
+  color: var(--primary-color);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ── Kasir ──────────────────────────────────────────────────────────────── */
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.pill {
+  min-height: var(--tap-target);
+  padding: 0.35rem 0.95rem;
+  border: 1.5px solid var(--border-color);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s var(--ease-out), background-color 0.15s var(--ease-out),
+    color 0.15s var(--ease-out);
+}
+
+.pill:hover {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.pillActive,
+.pillActive:hover {
+  border-color: var(--primary-color);
+  background: var(--primary-color);
+  color: #ffffff;
+}
+
+.productEmoji {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  font-size: 2.3rem;
+  line-height: 1;
+}
+
+.productEmoji[data-category='Minuman'] {
+  background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+}
+
+.productEmoji[data-category='Snack'] {
+  background: linear-gradient(135deg, #fff7ed, #ffedd5);
+}
+
+.cardBadge {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+}
+
+.soldOut {
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 2rem 1rem;
+  border: 1px dashed var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-color);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.emptyState svg {
+  color: var(--primary-color);
+}
+
+.emptyState p {
+  margin: 0;
+  color: var(--text-main);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.emptyState span {
+  max-width: 270px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.emptyState button {
+  margin-top: 0.5rem;
+}
+
+.cartCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  align-self: start;
+}
+
+.cartHead {
+  align-items: center;
+}
+
+.cartCount {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--bg-color);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cartList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lineBottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.unitPrice {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.lineTotal {
+  margin-left: auto;
+  color: var(--text-main);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.methodToggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-color);
+}
+
+.methodBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: var(--tap-target);
+  padding: 0.4rem 0.5rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease-out), color 0.15s var(--ease-out);
+}
+
+.methodBtn:hover {
+  color: var(--primary-color);
+}
+
+.methodActive,
+.methodActive:hover {
+  background: var(--primary-color);
+  color: #ffffff;
+  box-shadow: 0 2px 8px var(--primary-shadow);
+}
+
+.cashBox {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cashInputRow {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--tap-target);
+  padding: 0 0.8rem;
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--border-radius-sm);
+  background: #ffffff;
+  transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+}
+
+.cashInputRow:focus-within {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+
+.cashInputRow > span {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.cashInput {
+  flex: 1;
+  min-width: 0;
+  padding: 0.55rem 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cashInput::placeholder {
+  color: var(--text-placeholder);
+  font-weight: 500;
+  opacity: 1;
+}
+
+.changeLine {
+  min-height: 1.3em;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.changeLine strong {
+  color: var(--success-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.changeShort,
+.changeShort strong {
+  color: var(--danger-color);
+}
+
+.qrisNote,
+.kdsNote {
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.qrisNote svg,
+.kdsNote svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.savedNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--success-border);
+  border-radius: 10px;
+  background: #ecfdf5;
+  color: var(--success-dark);
+  font-size: 0.8rem;
+}
+
+.savedNote > svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--success-color);
+}
+
+.savedBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.savedBody strong {
+  font-size: 0.82rem;
+}
+
+.savedActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.9rem;
+  margin-top: 0.2rem;
+}
+
+.textLink {
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  color: var(--primary-color);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.textLink:hover {
+  color: var(--primary-hover);
+}
+
+.dismissBtn {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.dismissBtn:hover {
+  background: rgba(16, 185, 129, 0.15);
+}
+
+/* ── Struk di dalam modal ───────────────────────────────────────────────── */
+
+.receipt {
+  color: #0f172a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.receiptHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  margin-bottom: 0.75rem;
+  text-align: center;
+}
+
+.receiptHead strong {
+  font-size: 0.95rem;
+}
+
+.receiptHead span {
+  color: #475569;
+  font-size: 0.72rem;
+}
+
+.receiptRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.receiptRow > :last-child {
+  flex-shrink: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.receiptDivider {
+  margin: 0.6rem 0;
+  border: 0;
+  border-top: 1px dashed #94a3b8;
+}
+
+.receiptItem {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.15rem 0;
+}
+
+.receiptItem > span {
+  min-width: 0;
+}
+
+.receiptItem small {
+  color: #475569;
+  font-size: 0.72rem;
+}
+
+.receiptItem strong {
+  flex-shrink: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.receiptFoot {
+  margin: 0.75rem 0 0;
+  color: #64748b;
+  font-size: 0.7rem;
+  text-align: center;
+}
+
+/* ── Dashboard ──────────────────────────────────────────────────────────── */
+
+.dashHead {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.liveBadge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.liveDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success-color);
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.14);
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 0.75rem;
+}
+
+.statCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.statCard > span {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.statCard strong {
+  overflow-wrap: anywhere;
+  color: var(--text-main);
+  font-size: clamp(1.2rem, 2.4vw, 1.5rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+}
+
+.statCard small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.statPrimary {
+  border-color: #bfdbfe;
+  background: linear-gradient(135deg, var(--secondary-color), #ffffff);
+}
+
+.statPrimary small {
+  color: #047857;
+  font-weight: 600;
+}
+
+.dashGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  gap: 1rem;
+}
+
+.cardTitle {
+  margin: 0 0 0.75rem;
+  color: var(--text-main);
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.cardTitle span {
+  margin-left: 0.3rem;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.cardHead {
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.cardHead .cardTitle {
+  margin-bottom: 0;
+}
+
+.barList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.barRow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.barHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.8rem;
+}
+
+.barHead span {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.barHead strong {
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.barTrack {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg-color);
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primary-color), #60a5fa);
+  transition: width 0.35s var(--ease-out);
+}
+
+.paySplit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--border-color);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.paySplit div {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.paySplit strong {
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.dotCash,
+.dotQris {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.dotCash { background: var(--primary-color); }
+.dotQris { background: var(--success-color); }
+
+.stockList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stockList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--text-main);
+  font-size: 0.82rem;
+}
+
+.stockList li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stockLow,
+.stockOut {
+  flex-shrink: 0;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.stockLow {
+  background: var(--warning-light);
+  color: var(--warning-dark);
+}
+
+.stockOut {
+  background: var(--danger-light);
+  color: var(--danger-dark);
+}
+
+.mutedText {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.smallNote {
+  margin: 0.75rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.tableWrap {
+  margin: 0 -0.25rem;
+  padding: 0 0.25rem;
+  overflow-x: auto;
+}
+
+.txTable {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.txTable th {
+  padding: 0.5rem 0.6rem;
+  background: var(--bg-color);
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.txTable th:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.txTable th:last-child {
+  border-radius: 0 8px 8px 0;
+  text-align: right;
+}
+
+.txTable td {
+  padding: 0.65rem 0.6rem;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-main);
+  font-size: 0.82rem;
+  vertical-align: middle;
+}
+
+.txTable tr:last-child td {
+  border-bottom: 0;
+}
+
+.txTable tbody tr:hover td {
+  background: transparent;
+}
+
+.txTable td:first-child {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.txTable td:last-child {
+  text-align: right;
+}
+
+.txTable td strong {
+  font-size: 0.82rem;
+}
+
+.txItems {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+.methodTag {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.methodTagCash {
+  background: var(--secondary-color);
+  color: var(--primary-color);
+}
+
+.methodTagQris {
+  background: var(--success-light);
+  color: var(--success-dark);
+}
+
+.txTotal {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── Dapur / KDS ────────────────────────────────────────────────────────── */
+
+.kitchenCounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.countPill,
+.countPillDone {
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.countPill {
+  background: var(--warning-light);
+  color: var(--warning-dark);
+}
+
+.countPillDone {
+  background: var(--success-light);
+  color: var(--success-dark);
+}
+
+.ticketGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ticket {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.ticketFresh {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+
+.ticketHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ticketNo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  padding: 0.4rem 0.6rem;
+  border-radius: 10px;
+  background: var(--secondary-color);
+  color: var(--primary-color);
+}
+
+.ticketNo span {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ticketNo strong {
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+
+.ticketMeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.15rem;
+  min-width: 0;
+  color: var(--text-main);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.ticketMeta > span:not(.newBadge) {
+  overflow-wrap: anywhere;
+}
+
+.ticketMeta small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.newBadge {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--primary-color);
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ticketItems {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.6rem 0 0;
+  border-top: 1px dashed var(--border-color);
+  color: var(--text-main);
+  font-size: 0.85rem;
+  list-style: none;
+}
+
+.ticketItems strong {
+  color: var(--primary-color);
+}
+
+.ticket > button {
+  align-self: flex-start;
+}
+
+.doneList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doneCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.doneCard > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.doneCard strong {
+  color: var(--text-main);
+  font-size: 0.85rem;
+}
+
+.doneCard div span {
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+.doneBadge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--success-light);
+  color: var(--success-dark);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+/* ── Responsif & reduced motion ─────────────────────────────────────────── */
+
+@media (min-width: 900px) {
+  .pos {
+    grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+    align-items: start;
+  }
+}
+
+@media (max-width: 760px) {
+  .dashGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .browserChrome {
+    display: none;
+  }
+
+  .resetBtn {
+    padding-inline: 0.65rem;
+  }
+
+  /* Tiga tab harus muat tanpa terpotong di layar 360-390px; tabs tetap bisa
+     di-scroll horizontal sebagai fallback kalau teks diperbesar pengguna. */
+  .tabs {
+    gap: 0.2rem;
+    padding: 0.45rem 0.5rem;
+  }
+
+  .tab {
+    gap: 0.3rem;
+    padding: 0.4rem 0.55rem;
+    font-size: 0.82rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .tabSuffix {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab,
+  .pill,
+  .methodBtn,
+  .barFill {
+    transition: none;
+  }
+}
