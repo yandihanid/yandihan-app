@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import {
   ChefHat,
   LayoutDashboard,
+  QrCode,
   RotateCcw,
   ShieldCheck,
   ShoppingCart,
@@ -13,20 +14,25 @@ import { formatRupiah } from '@/lib/format'
 import DemoPos from './DemoPos'
 import DemoDashboard from './DemoDashboard'
 import DemoKitchen from './DemoKitchen'
+import DemoTable from './DemoTable'
 import {
   DEMO_STORE,
+  INITIAL_CUSTOMERS,
   INITIAL_PRODUCTS,
+  INITIAL_PROMOS,
+  INITIAL_TABLES,
   INITIAL_TRANSACTIONS,
   INITIAL_TICKETS,
   INITIAL_TX_SEQ,
   INITIAL_QUEUE_SEQ,
 } from './demoData'
-import { cartLines, cartTotal, formatDemoClock } from './demoUtils'
+import { cartLines, cartTotal, checkoutTotals, formatDemoClock } from './demoUtils'
 import { ToastProvider } from '@/components/ui/Toast'
 import styles from './demo.module.css'
 
 const TABS = [
   { id: 'kasir', label: 'Kasir', url: 'demo.yandihan.my.id/kasir', icon: ShoppingCart },
+  { id: 'meja', label: 'On the Table', url: 'demo.yandihan.my.id/meja', icon: QrCode },
   { id: 'dashboard', label: 'Dashboard', url: 'demo.yandihan.my.id/dashboard', icon: LayoutDashboard },
   { id: 'dapur', label: 'Dapur', url: 'demo.yandihan.my.id/dapur', icon: ChefHat },
 ]
@@ -39,6 +45,13 @@ export default function DemoApp() {
   const [cashInput, setCashInput] = useState('')
   const [transactions, setTransactions] = useState(INITIAL_TRANSACTIONS)
   const [tickets, setTickets] = useState(INITIAL_TICKETS)
+  const [promos, setPromos] = useState(INITIAL_PROMOS)
+  const [customers, setCustomers] = useState(INITIAL_CUSTOMERS)
+  const [tables, setTables] = useState(INITIAL_TABLES)
+  const [selectedPromoId, setSelectedPromoId] = useState('')
+  const [selectedCustomerId, setSelectedCustomerId] = useState('')
+  const [applyLoyalty, setApplyLoyalty] = useState(false)
+  const [buyerName, setBuyerName] = useState('')
   const [txSeq, setTxSeq] = useState(INITIAL_TX_SEQ)
   const [queueSeq, setQueueSeq] = useState(INITIAL_QUEUE_SEQ)
   const [receipt, setReceipt] = useState(null)
@@ -47,7 +60,32 @@ export default function DemoApp() {
   const tabRefs = useRef([])
 
   const lines = useMemo(() => cartLines(cart, products), [cart, products])
-  const total = cartTotal(lines)
+  const selectedPromo = useMemo(
+    () => promos.find((p) => p.id === selectedPromoId && p.active) || null,
+    [promos, selectedPromoId]
+  )
+  const selectedCustomer = useMemo(
+    () => customers.find((c) => c.id === selectedCustomerId) || null,
+    [customers, selectedCustomerId]
+  )
+  const totals = useMemo(() => {
+    const subtotal = cartTotal(lines)
+    let promoDiscount = 0
+    if (selectedPromo && subtotal >= (selectedPromo.min_purchase || 0)) {
+      promoDiscount =
+        selectedPromo.type === 'percent'
+          ? Math.round((subtotal * selectedPromo.value) / 100)
+          : Math.min(subtotal, selectedPromo.value)
+    }
+    const loyaltyEligible = selectedCustomer && selectedCustomer.visits >= (DEMO_STORE.visit_threshold || 5)
+    const loyaltyDiscountPercent = applyLoyalty && loyaltyEligible ? DEMO_STORE.discount_percent || 10 : 0
+    const afterPromo = Math.max(0, subtotal - promoDiscount)
+    const loyaltyDiscountAmount = Math.round((afterPromo * loyaltyDiscountPercent) / 100)
+    const total = Math.max(0, afterPromo - loyaltyDiscountAmount)
+    return { subtotal, promoDiscount, loyaltyDiscountPercent, loyaltyDiscountAmount, total }
+  }, [lines, selectedPromo, selectedCustomer, applyLoyalty])
+
+  const total = totals.total
   const itemCount = lines.reduce((sum, line) => sum + line.qty, 0)
   const cashReceived = Number(cashInput) || 0
 
@@ -138,14 +176,118 @@ export default function DemoApp() {
         return { ...product, stock: Math.max(0, product.stock - line.qty) }
       })
     )
-    setReceipt({ ...tx, cashier: DEMO_STORE.cashier, queueNo })
+    setReceipt({ ...tx, cashier: DEMO_STORE.cashier, queueNo, buyerName: buyerName.trim() || selectedCustomer?.name || null })
     setLastSaved({ no: txNo, queueNo, total })
+    if (selectedCustomer) {
+      setCustomers((prev) =>
+        prev.map((c) =>
+          c.id === selectedCustomer.id
+            ? { ...c, visits: c.visits + 1, total_spent: c.total_spent + total, last_visit: 'Baru saja' }
+            : c
+        )
+      )
+    }
     setCart([])
     setCashInput('')
+    setSelectedPromoId('')
+    setSelectedCustomerId('')
+    setApplyLoyalty(false)
+    setBuyerName('')
     setTxSeq((value) => value + 1)
     setQueueSeq((value) => value + 1)
     setAnnouncement(`Transaksi ${txNo} tercatat di demo dan masuk antrean dapur ${queueNo}.`)
   }
+
+  function handleTableOrder({ tableNumber, tableId, lines: orderLines, total: orderTotal, customerName }) {
+    const txNo = `DEMO-${String(txSeq).padStart(3, '0')}`
+    const queueNo = `A-${String(queueSeq).padStart(3, '0')}`
+    const time = formatDemoClock()
+    const items = orderLines.map(({ product, qty }) => ({
+      productId: product.id,
+      name: product.name,
+      category: product.category,
+      price: product.price,
+      qty,
+    }))
+    const tx = {
+      id: txNo,
+      time,
+      method: 'QRIS/TF',
+      status: 'paid',
+      items,
+      total: orderTotal,
+      cashReceived: orderTotal,
+      change: 0,
+      table_number: tableNumber,
+      customer_name: customerName,
+    }
+    setTransactions((prev) => [tx, ...prev])
+    setTickets((prev) => [
+      {
+        id: `ticket-${txNo}`,
+        queueNo,
+        source: `Meja ${tableNumber}`,
+        time,
+        items: items.map(({ name, qty }) => ({ name, qty })),
+        status: 'new',
+        isFresh: true,
+      },
+      ...prev,
+    ])
+    setProducts((prev) =>
+      prev.map((product) => {
+        const line = orderLines.find((row) => row.product.id === product.id)
+        if (!line) return product
+        return { ...product, stock: Math.max(0, product.stock - line.qty) }
+      })
+    )
+    setTables((prev) =>
+      prev.map((t) => (t.id === tableId ? { ...t, status: 'occupied' } : t))
+    )
+    setTxSeq((value) => value + 1)
+    setQueueSeq((value) => value + 1)
+    setAnnouncement(`Pesanan Meja ${tableNumber} (${queueNo}) masuk ke antrean dapur.`)
+    return { txNo, queueNo, tableNumber }
+  }
+
+  const handleAdjustStock = useCallback((productId, delta) => {
+    setProducts((prev) =>
+      prev.map((p) => (p.id === productId ? { ...p, stock: Math.max(0, p.stock + delta) } : p))
+    )
+  }, [])
+
+  const handleAddProduct = useCallback(({ name, price, stock }) => {
+    setProducts((prev) => [
+      ...prev,
+      {
+        id: `prod-${Date.now()}`,
+        name,
+        category: 'Makanan',
+        price,
+        stock,
+        emoji: '🍽️',
+      },
+    ])
+  }, [])
+
+  const handleTogglePromo = useCallback((promoId) => {
+    setPromos((prev) => prev.map((p) => (p.id === promoId ? { ...p, active: !p.active } : p)))
+  }, [])
+
+  const handleAddPromo = useCallback(({ name, value }) => {
+    setPromos((prev) => [
+      ...prev,
+      {
+        id: `promo-${Date.now()}`,
+        name,
+        type: 'percent',
+        value,
+        min_purchase: 20000,
+        active: true,
+        usage_count: 0,
+      },
+    ])
+  }, [])
 
   const markTicketDone = useCallback((ticketId) => {
     setTickets((prev) =>
@@ -160,12 +302,19 @@ export default function DemoApp() {
   }, [tickets])
 
   function resetDemo() {
-    setProducts(INITIAL_PRODUCTS())
-    setTransactions(INITIAL_TRANSACTIONS())
-    setTickets(INITIAL_TICKETS())
+    setProducts(INITIAL_PRODUCTS.map((p) => ({ ...p })))
+    setTransactions([...INITIAL_TRANSACTIONS])
+    setTickets([...INITIAL_TICKETS])
+    setPromos(INITIAL_PROMOS.map((p) => ({ ...p })))
+    setCustomers(INITIAL_CUSTOMERS.map((c) => ({ ...c })))
+    setTables(INITIAL_TABLES.map((t) => ({ ...t })))
     setCart([])
     setMethod('CASH')
     setCashInput('')
+    setSelectedPromoId('')
+    setSelectedCustomerId('')
+    setApplyLoyalty(false)
+    setBuyerName('')
     setTxSeq(INITIAL_TX_SEQ)
     setQueueSeq(INITIAL_QUEUE_SEQ)
     setReceipt(null)
@@ -241,12 +390,29 @@ export default function DemoApp() {
               products={products}
               lines={lines}
               total={total}
+              subtotal={totals.subtotal}
+              promoDiscount={totals.promoDiscount}
+              loyaltyDiscountAmount={totals.loyaltyDiscountAmount}
+              loyaltyDiscountPercent={totals.loyaltyDiscountPercent}
               itemCount={itemCount}
               method={method}
               cashInput={cashInput}
               cashReceived={cashReceived}
               canPay={canPay}
               lastSaved={lastSaved}
+              promos={promos}
+              selectedPromoId={selectedPromoId}
+              onPromoChange={setSelectedPromoId}
+              customers={customers}
+              selectedCustomerId={selectedCustomerId}
+              onCustomerChange={(id) => {
+                setSelectedCustomerId(id)
+                setApplyLoyalty(Boolean(id))
+              }}
+              applyLoyalty={applyLoyalty}
+              onToggleLoyalty={setApplyLoyalty}
+              buyerName={buyerName}
+              onBuyerNameChange={setBuyerName}
               onAdd={addProduct}
               onSetQty={setQty}
               onRemove={removeProduct}
@@ -257,12 +423,27 @@ export default function DemoApp() {
               onGoTo={setTab}
             />
           )}
+          {tab === 'meja' && (
+            <DemoTable
+              tables={tables}
+              products={products}
+              promos={promos}
+              onTableOrder={handleTableOrder}
+              onGoTo={setTab}
+            />
+          )}
           {tab === 'dashboard' && (
             <DemoDashboard
               storeName={DEMO_STORE.name}
               transactions={transactions}
               products={products}
               tickets={tickets}
+              promos={promos}
+              customers={customers}
+              onAdjustStock={handleAdjustStock}
+              onAddProduct={handleAddProduct}
+              onTogglePromo={handleTogglePromo}
+              onAddPromo={handleAddPromo}
             />
           )}
           {tab === 'dapur' && (

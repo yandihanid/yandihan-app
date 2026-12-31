@@ -441,13 +441,73 @@ export const INITIAL_TICKETS = initialTickets
 export const INITIAL_TX_SEQ = 12
 export const INITIAL_QUEUE_SEQ = 12
 
+export const INITIAL_PROMOS = [
+  {
+    id: 'promo-hemat10',
+    name: 'Diskon Makan Siang 10%',
+    type: 'percent',
+    value: 10,
+    min_purchase: 30000,
+    active: true,
+    usage_count: 14,
+  },
+  {
+    id: 'promo-potong5k',
+    name: 'Potongan Rp 5.000',
+    type: 'fixed',
+    value: 5000,
+    min_purchase: 25000,
+    active: true,
+    usage_count: 8,
+  },
+]
+
+export const INITIAL_CUSTOMERS = [
+  {
+    id: 'cust-sri',
+    name: 'Bu Sri',
+    phone: '081234567890',
+    visits: 5,
+    total_spent: 245000,
+    last_visit: 'Hari ini',
+  },
+  {
+    id: 'cust-budi',
+    name: 'Pak Budi',
+    phone: '081398765432',
+    visits: 3,
+    total_spent: 112000,
+    last_visit: 'Kemarin',
+  },
+  {
+    id: 'cust-andi',
+    name: 'Mas Andi',
+    phone: '085611223344',
+    visits: 6,
+    total_spent: 318000,
+    last_visit: 'Hari ini',
+  },
+]
+
+export const INITIAL_TABLES = [
+  { id: 'meja-1', number: 1, label: 'Meja 1', seats: 4, status: 'available' },
+  { id: 'meja-2', number: 2, label: 'Meja 2', seats: 4, status: 'occupied' },
+  { id: 'meja-3', number: 3, label: 'Meja 3', seats: 2, status: 'available' },
+  { id: 'meja-4', number: 4, label: 'Meja 4', seats: 6, status: 'occupied' },
+  { id: 'meja-5', number: 5, label: 'Meja 5', seats: 4, status: 'available' },
+  { id: 'meja-6', number: 6, label: 'Meja 6', seats: 2, status: 'available' },
+]
+
 export function createInitialDemoState() {
   return {
     store: { ...DEMO_STORE },
     categories: [...DEMO_CATEGORIES],
-    products: [...INITIAL_PRODUCTS],
+    products: INITIAL_PRODUCTS.map((p) => ({ ...p })),
     transactions: [...INITIAL_TRANSACTIONS],
     tickets: [...INITIAL_TICKETS],
+    promos: INITIAL_PROMOS.map((p) => ({ ...p })),
+    customers: INITIAL_CUSTOMERS.map((c) => ({ ...c })),
+    tables: INITIAL_TABLES.map((t) => ({ ...t })),
     seqs: { tx: INITIAL_TX_SEQ, queue: INITIAL_QUEUE_SEQ },
   }
 }

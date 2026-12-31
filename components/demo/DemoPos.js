@@ -8,7 +8,9 @@ import {
   Receipt,
   Search,
   ShoppingCart,
+  Tag,
   Trash2,
+  UserCheck,
   X,
 } from 'lucide-react'
 import { formatRupiah } from '@/lib/format'
@@ -26,12 +28,26 @@ export default function DemoPos({
   products,
   lines,
   total,
+  subtotal,
+  promoDiscount = 0,
+  loyaltyDiscountAmount = 0,
+  loyaltyDiscountPercent = 0,
   itemCount,
   method,
   cashInput,
   cashReceived,
   canPay,
   lastSaved,
+  promos = [],
+  selectedPromoId = '',
+  onPromoChange,
+  customers = [],
+  selectedCustomerId = '',
+  onCustomerChange,
+  applyLoyalty = false,
+  onToggleLoyalty,
+  buyerName = '',
+  onBuyerNameChange,
   onAdd,
   onSetQty,
   onRemove,
@@ -238,11 +254,100 @@ export default function DemoPos({
 
         {lines.length > 0 && (
           <>
+            <div style={{ display: 'grid', gap: '0.5rem', marginBottom: '0.75rem' }}>
+              {onPromoChange && (
+                <div>
+                  <label className="label" htmlFor="demo-promo-select" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem' }}>
+                    <Tag size={13} aria-hidden="true" />
+                    Promo
+                  </label>
+                  <select
+                    id="demo-promo-select"
+                    className="input"
+                    value={selectedPromoId}
+                    onChange={(e) => onPromoChange(e.target.value)}
+                    style={{ width: '100%', fontSize: '0.85rem', padding: '0.4rem 0.6rem' }}
+                  >
+                    <option value="">Tanpa promo</option>
+                    {promos.filter((p) => p.active).map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.type === 'percent' ? `${p.value}%` : formatRupiah(p.value)} · min {formatRupiah(p.min_purchase || 0)})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {onCustomerChange && (
+                <div>
+                  <label className="label" htmlFor="demo-customer-select" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem' }}>
+                    <UserCheck size={13} aria-hidden="true" />
+                    Pelanggan &amp; Loyalitas
+                  </label>
+                  <select
+                    id="demo-customer-select"
+                    className="input"
+                    value={selectedCustomerId}
+                    onChange={(e) => onCustomerChange(e.target.value)}
+                    style={{ width: '100%', fontSize: '0.85rem', padding: '0.4rem 0.6rem' }}
+                  >
+                    <option value="">Pelanggan umum</option>
+                    {customers.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.visits} kunjungan)
+                      </option>
+                    ))}
+                  </select>
+                  {selectedCustomerId && onToggleLoyalty && (
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.35rem', fontSize: '0.8rem', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={applyLoyalty}
+                        onChange={(e) => onToggleLoyalty(e.target.checked)}
+                      />
+                      <span>
+                        Gunakan diskon loyalitas {loyaltyDiscountPercent > 0 ? `(${loyaltyDiscountPercent}%)` : '(belum cukup kunjungan)'}
+                      </span>
+                    </label>
+                  )}
+                </div>
+              )}
+
+              {onBuyerNameChange && (
+                <div>
+                  <label className="label" htmlFor="demo-buyer-name" style={{ fontSize: '0.8rem' }}>
+                    Nama pembeli (opsional)
+                  </label>
+                  <input
+                    id="demo-buyer-name"
+                    type="text"
+                    className="input"
+                    placeholder="Contoh: Pak Budi"
+                    value={buyerName}
+                    onChange={(e) => onBuyerNameChange(e.target.value)}
+                    style={{ width: '100%', fontSize: '0.85rem', padding: '0.4rem 0.6rem' }}
+                  />
+                </div>
+              )}
+            </div>
+
             <div className="pos-summary">
               <div className="pos-summary-row">
                 <span>Subtotal ({itemCount} item)</span>
-                <strong>{formatRupiah(total)}</strong>
+                <strong>{formatRupiah(subtotal ?? total)}</strong>
               </div>
+              {promoDiscount > 0 && (
+                <div className="pos-summary-row" style={{ color: 'var(--success, #16a34a)' }}>
+                  <span>Diskon Promo</span>
+                  <strong>-{formatRupiah(promoDiscount)}</strong>
+                </div>
+              )}
+              {loyaltyDiscountAmount > 0 && (
+                <div className="pos-summary-row" style={{ color: 'var(--success, #16a34a)' }}>
+                  <span>Diskon Loyalitas ({loyaltyDiscountPercent}%)</span>
+                  <strong>-{formatRupiah(loyaltyDiscountAmount)}</strong>
+                </div>
+              )}
               <div className="pos-summary-row pos-summary-total">
                 <span>Total</span>
                 <strong>{formatRupiah(total)}</strong>
