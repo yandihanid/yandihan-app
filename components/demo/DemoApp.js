@@ -16,12 +16,13 @@ import DemoKitchen from './DemoKitchen'
 import {
   DEMO_STORE,
   INITIAL_PRODUCTS,
-  INITIAL_QUEUE_SEQ,
-  INITIAL_TICKETS,
   INITIAL_TRANSACTIONS,
+  INITIAL_TICKETS,
   INITIAL_TX_SEQ,
+  INITIAL_QUEUE_SEQ,
 } from './demoData'
 import { cartLines, cartTotal, formatDemoClock } from './demoUtils'
+import { ToastProvider } from '@/components/ui/Toast'
 import styles from './demo.module.css'
 
 const TABS = [
@@ -30,28 +31,14 @@ const TABS = [
   { id: 'dapur', label: 'Dapur', url: 'demo.yandihan.my.id/dapur', icon: ChefHat },
 ]
 
-const initialProducts = () => INITIAL_PRODUCTS.map((product) => ({ ...product }))
-const initialTransactions = () =>
-  INITIAL_TRANSACTIONS.map((tx) => ({ ...tx, items: tx.items.map((row) => ({ ...row })) }))
-const initialTickets = () =>
-  INITIAL_TICKETS.map((ticket) => ({ ...ticket, items: ticket.items.map((row) => ({ ...row })) }))
-
-/**
- * Wadah simulasi interaktif.
- *
- * Seluruh state hidup di komponen ini supaya ketiga layar berbagi data yang
- * sama: transaksi yang dibayar di Kasir langsung muncul di Dashboard dan
- * mengirim tiket ke Dapur. Tidak ada fetch, localStorage, atau Supabase di
- * sini -- muat ulang halaman berarti data kembali ke contoh awal.
- */
 export default function DemoApp() {
   const [tab, setTab] = useState('kasir')
-  const [products, setProducts] = useState(initialProducts)
+  const [products, setProducts] = useState(INITIAL_PRODUCTS)
   const [cart, setCart] = useState([])
   const [method, setMethod] = useState('CASH')
   const [cashInput, setCashInput] = useState('')
-  const [transactions, setTransactions] = useState(initialTransactions)
-  const [tickets, setTickets] = useState(initialTickets)
+  const [transactions, setTransactions] = useState(INITIAL_TRANSACTIONS)
+  const [tickets, setTickets] = useState(INITIAL_TICKETS)
   const [txSeq, setTxSeq] = useState(INITIAL_TX_SEQ)
   const [queueSeq, setQueueSeq] = useState(INITIAL_QUEUE_SEQ)
   const [receipt, setReceipt] = useState(null)
@@ -63,6 +50,7 @@ export default function DemoApp() {
   const total = cartTotal(lines)
   const itemCount = lines.reduce((sum, line) => sum + line.qty, 0)
   const cashReceived = Number(cashInput) || 0
+
   const pendingTickets = tickets.filter((ticket) => ticket.status !== 'done').length
   const activeTab = TABS.find((item) => item.id === tab) ?? TABS[0]
 
@@ -172,9 +160,9 @@ export default function DemoApp() {
   }, [tickets])
 
   function resetDemo() {
-    setProducts(initialProducts())
-    setTransactions(initialTransactions())
-    setTickets(initialTickets())
+    setProducts(INITIAL_PRODUCTS())
+    setTransactions(INITIAL_TRANSACTIONS())
+    setTickets(INITIAL_TICKETS())
     setCart([])
     setMethod('CASH')
     setCashInput('')
@@ -195,132 +183,125 @@ export default function DemoApp() {
   }
 
   return (
-    <div className={styles.shell} id="demo-aplikasi">
-      <div className={styles.topbar}>
-        <div className={styles.browserChrome} aria-hidden="true">
-          <span className={styles.dotRed} />
-          <span className={styles.dotAmber} />
-          <span className={styles.dotGreen} />
+    <ToastProvider>
+      <div className={styles.shell} id="demo-aplikasi">
+        <div className={styles.topbar}>
+          <div className={styles.browserChrome} aria-hidden="true">
+            <span className={styles.dotRed} />
+            <span className={styles.dotAmber} />
+            <span className={styles.dotGreen} />
+          </div>
+          <div className={styles.address}>
+            <ShieldCheck size={14} aria-hidden="true" />
+            <span>{activeTab.url}</span>
+          </div>
+          <button
+            type="button"
+            className={`btn btn-secondary btn-sm ${styles.resetBtn}`}
+            onClick={resetDemo}
+          >
+            <RotateCcw size={15} aria-hidden="true" />
+            Reset Demo
+          </button>
         </div>
-        <div className={styles.address}>
-          <ShieldCheck size={14} aria-hidden="true" />
-          <span>{activeTab.url}</span>
-        </div>
-        <button
-          type="button"
-          className={`btn btn-secondary btn-sm ${styles.resetBtn}`}
-          onClick={resetDemo}
-        >
-          <RotateCcw size={15} aria-hidden="true" />
-          Reset Demo
-        </button>
-      </div>
 
-      <div className={styles.tabs} role="tablist" aria-label="Layar demo aplikasi">
-        {TABS.map(({ id, label, icon: Icon }, index) => {
-          const active = tab === id
-          return (
+        <div className={styles.tabs} role="tablist" aria-label="Layar demo aplikasi">
+          {TABS.map(({ id, label, icon: Icon }, index) => (
             <button
               key={id}
-              ref={(element) => {
-                tabRefs.current[index] = element
-              }}
+              ref={el => tabRefs.current[index] = el}
               type="button"
               role="tab"
               id={`demo-tab-${id}`}
-              aria-selected={active}
+              aria-selected={tab === id}
               aria-controls={`demo-panel-${id}`}
-              tabIndex={active ? 0 : -1}
-              className={`${styles.tab} ${active ? styles.tabActive : ''}`}
+              tabIndex={tab === id ? 0 : -1}
+              className={`${styles.tab} ${tab === id ? styles.tabActive : ''}`}
               onClick={() => setTab(id)}
               onKeyDown={(event) => handleTabKeyDown(event, index)}
             >
               <Icon size={17} aria-hidden="true" />
               {label}
               {id === 'dapur' && <span className={styles.tabSuffix}> (KDS)</span>}
-              {id === 'dapur' && pendingTickets > 0 && (
+              {pendingTickets > 0 && (
                 <span className={styles.tabCount}>{pendingTickets}</span>
               )}
             </button>
-          )
-        })}
-      </div>
+          ))}
+        </div>
 
-      <div
-        className={styles.panel}
-        role="tabpanel"
-        id={`demo-panel-${tab}`}
-        aria-labelledby={`demo-tab-${tab}`}
-      >
-        {tab === 'kasir' && (
-          <DemoPos
-            products={products}
-            lines={lines}
-            total={total}
-            itemCount={itemCount}
-            method={method}
-            cashInput={cashInput}
-            cashReceived={cashReceived}
-            canPay={canPay}
-            lastSaved={lastSaved}
-            onAdd={addProduct}
-            onSetQty={setQty}
-            onRemove={removeProduct}
-            onMethodChange={setMethod}
-            onCashChange={setCashInput}
-            onPay={handlePay}
-            onDismissSaved={() => setLastSaved(null)}
-            onGoTo={setTab}
-          />
-        )}
-        {tab === 'dashboard' && (
-          <DemoDashboard
-            storeName={DEMO_STORE.name}
-            transactions={transactions}
-            products={products}
-            tickets={tickets}
-          />
-        )}
-        {tab === 'dapur' && (
-          <DemoKitchen
-            tickets={tickets}
-            onDone={markTicketDone}
-            onGoTo={setTab}
-          />
-        )}
-      </div>
+        <div
+          className={styles.panel}
+          role="tabpanel"
+          id={`demo-panel-${tab}`}
+          aria-labelledby={`demo-tab-${tab}`}
+        >
+          {tab === 'kasir' && (
+            <DemoPos
+              products={products}
+              lines={lines}
+              total={total}
+              itemCount={itemCount}
+              method={method}
+              cashInput={cashInput}
+              cashReceived={cashReceived}
+              canPay={canPay}
+              lastSaved={lastSaved}
+              onAdd={addProduct}
+              onSetQty={setQty}
+              onRemove={removeProduct}
+              onMethodChange={setMethod}
+              onCashChange={setCashInput}
+              onPay={handlePay}
+              onDismissSaved={() => setLastSaved(null)}
+              onGoTo={setTab}
+            />
+          )}
+          {tab === 'dashboard' && (
+            <DemoDashboard
+              storeName={DEMO_STORE.name}
+              transactions={transactions}
+              products={products}
+              tickets={tickets}
+            />
+          )}
+          {tab === 'dapur' && (
+            <DemoKitchen
+              tickets={tickets}
+              onDone={markTicketDone}
+              onGoTo={setTab}
+            />
+          )}
+        </div>
 
-      <p className={styles.disclaimer}>
-        Semua data di atas adalah simulasi dan hanya tersimpan di memori browser ini.
-        Muat ulang halaman atau tekan Reset Demo untuk memulai lagi.
-      </p>
+        <p className={styles.disclaimer}>
+          Semua data di atas adalah simulasi dan hanya tersimpan di memori browser ini.
+          Muat ulang halaman atau tekan Reset Demo untuk memulai lagi.
+        </p>
 
-      <p className="sr-only" role="status" aria-live="polite">
-        {announcement}
-      </p>
+        <Modal
+          open={Boolean(receipt)}
+          onClose={closeReceipt}
+          title="Struk pembayaran (demo)"
+          actions={
+            <>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  closeReceipt()
+                  setTab('dashboard')
+                }}
+              >
+                Lihat Dashboard
+              </button>
+              <button type="button" className="btn btn-primary btn-sm" onClick={closeReceipt}>
+                Transaksi Baru
+              </button>
+            </>
+          }
+        />
 
-      <Modal
-        open={Boolean(receipt)}
-        onClose={closeReceipt}
-        title="Struk pembayaran (demo)"
-        actions={
-          <>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => {
-                closeReceipt()
-                setTab('dashboard')
-              }}
-            >
-              Lihat Dashboard
-            </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={closeReceipt}>
-              Transaksi Baru
-            </button>
-          </>
-        }
-      >
         {receipt && (
           <div className={styles.receipt}>
             <div className={styles.receiptHead}>
@@ -341,7 +322,7 @@ export default function DemoApp() {
               <div key={row.productId} className={styles.receiptItem}>
                 <span>
                   {row.name}
-                  <small> {row.qty} × {formatRupiah(row.price)}</small>
+                  <small>{formatRupiah(row.price * row.qty)}</small>
                 </span>
                 <strong>{formatRupiah(row.price * row.qty)}</strong>
               </div>
@@ -378,7 +359,7 @@ export default function DemoApp() {
             </p>
           </div>
         )}
-      </Modal>
-    </div>
+      </div>
+    </ToastProvider>
   )
 }

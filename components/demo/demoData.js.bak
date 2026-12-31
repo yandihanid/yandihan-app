@@ -1,0 +1,302 @@
+/**
+ * Data contoh untuk halaman /demo.
+ * 
+ * Semua angka di sini fiktif dan tidak pernah dikirim ke server. Produk,
+ * transaksi, dan tiket dapur disimpan sebagai nilai awal React state, lalu
+ * diubah hanya di memori browser selama tab ini terbuka.
+ */
+ 
+export const DEMO_STORE = {
+  name: 'Warung Nusantara',
+  address: 'Jl. Raya Darmo No. 12, Surabaya',
+  cashier: 'Kasir Demo',
+}
+ 
+export const DEMO_CATEGORIES = ['Makanan', 'Minuman', 'Snack']
+ 
+export const INITIAL_PRODUCTS = [
+  { id: 'nasgor', name: 'Nasi Goreng Spesial', category: 'Makanan', price: 28000, stock: 24, emoji: '🍛' },
+  { id: 'geprek', name: 'Ayam Geprek Sambal Ijo', category: 'Makanan', price: 25000, stock: 18, emoji: '🍗' },
+  { id: 'mie', name: 'Mie Goreng Jawa', category: 'Makanan', price: 24000, stock: 15, emoji: '🍜' },
+  { id: 'sate', name: 'Sate Ayam (10 tusuk)', category: 'Makanan', price: 32000, stock: 12, emoji: '🍢' },
+  { id: 'esteh', name: 'Es Teh Manis', category: 'Minuman', price: 6000, stock: 40, emoji: '🥤' },
+  { id: 'esjeruk', name: 'Es Jeruk Segar', category: 'Minuman', price: 9000, stock: 26, emoji: '🍊' },
+  { id: 'kopi', name: 'Kopi Susu Gula Aren', category: 'Minuman', price: 18000, stock: 14, emoji: '☕' },
+  { id: 'pisang', name: 'Pisang Goreng (5 pcs)', category: 'Snack', price: 15000, stock: 9, emoji: '🍌' },
+  { id: 'kentang', name: 'Kentang Goreng', category: 'Snack', price: 14000, stock: 11, emoji: '🍟' },
+]
+ 
+const productById = new Map(INITIAL_PRODUCTS.map((product) => [product.id, product]))
+ 
+function item(productId, qty) {
+  const product = productById.get(productId)
+  return {
+    productId,
+    name: product.name,
+    category: product.category,
+    price: product.price,
+    qty,
+  }
+}
+ 
+function makeTransaction({ id, time, method, items, cashReceived }) {
+  const total = items.reduce((sum, row) => sum + row.price * row.qty, 0)
+  return {
+    id,
+    time,
+    method,
+    status: 'paid',
+    items,
+    total,
+    cashReceived: method === 'CASH' ? cashReceived : total,
+    change: method === 'CASH' ? cashReceived - total : 0,
+  }
+}
+ 
+export const INITIAL_TX_SEQ = 11
+export const INITIAL_QUEUE_SEQ = 12
+ 
+// Generate initial transactions with realistic timestamps
+const now = new Date()
+const wibDateString = (date) => {
+  const d = date instanceof Date ? date : new Date(date)
+  return new Date(d.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
+}
+ 
+const initialTransactions = [
+  makeTransaction({
+    id: 'DEMO-011',
+    time: wibDateString(now).replace(/-/g, '.') + '.46',
+    method: 'QRIS/TF',
+    items: [
+      item('nasgor', 2),
+      item('esteh', 2),
+    ],
+    cashReceived: 0,
+  }),
+  makeTransaction({
+    id: 'DEMO-010',
+    time: wibDateString(now).replace(/-/g, '.') + '.41',
+    method: 'CASH',
+    items: [
+      item('geprek', 1),
+      item('esjeruk', 1),
+      item('pisang', 1),
+    ],
+    cashReceived: 50000,
+  }),
+  makeTransaction({
+    id: 'DEMO-009',
+    time: wibDateString(now - 1 * 24 * 60 * 60 * 1000).replace(/-/g, '.') + '.27',
+    method: 'QRIS/TF',
+    items: [
+      item('kopi', 2),
+    ],
+    cashReceived: 0,
+  }),
+  makeTransaction({
+    id: 'DEMO-008',
+    time: wibDateString(now - 1 * 24 * 60 * 60 * 1000).replace(/-/g, '.') + '.12',
+    method: 'CASH',
+    items: [
+      item('nasgor', 1),
+      item('esteh', 1),
+    ],
+    cashReceived: 50000,
+  }),
+  makeTransaction({
+    id: 'DEMO-007',
+    time: wibDateString(now - 2 * 24 * 60 * 60 * 1000).replace(/-/g, '.') + '.54',
+    method: 'CASH',
+    items: [
+      item('mie', 1),
+      item('kentang', 1),
+      item('esteh', 1),
+    ],
+    cashReceived: 50000,
+  }),
+  makeTransaction({
+    id: 'DEMO-006',
+    time: wibDateString(now - 3 * 24 * 60 * 60 * 1000).replace(/-/g, '.') + '.30',
+    method: 'QRIS/TF',
+    items: [
+      item('sate', 1),
+      item('esjeruk', 1),
+    ],
+    cashReceived: 0,
+  }),
+  makeTransaction({
+    id: 'DEMO-005',
+    time: wibDateString(now - 4 * 24 * 60 * 60 * 1000).replace(/-/g, '.') + '.12',
+    method: 'CASH',
+    items: [
+      item('nasgor', 2),
+      item('esjeruk', 2),
+    ],
+    cashReceived: 37000,
+  }),
+  makeTransaction({
+    id: 'DEMO-004',
+    time: wibDateString(now - 2 * 24 * 60 * 60 * 1000).replace(/-/g, '.') + '.02',
+    method: 'QRIS/TF',
+    items: [
+      item('nasgor', 2),
+      item('esteh', 2),
+    ],
+    cashReceived: 0,
+    promo_discount: 5600,
+  }),
+  makeTransaction({
+    id: 'DEMO-003',
+    time: wibDateString(now - 3 * 24 * 60 * 60 * 1000).replace(/-/g, '.') + '.00',
+    method: 'CASH',
+    items: [
+      item('geprek', 2),
+      item('esteh', 2),
+    ],
+    cashReceived: 100000,
+  }),
+  makeTransaction({
+    id: 'DEMO-002',
+    time: wibDateString(now - 5 * 24 * 60 * 60 * 1000).replace(/-/g, '.') + '.00',
+    method: 'QRIS/TF',
+    items: [
+      item('sate', 1),
+      item('kopi', 1),
+    ],
+    cashReceived: 0,
+  }),
+  makeTransaction({
+    id: 'DEMO-001',
+    time: wibDateString(now - 8 * 24 * 60 * 60 * 1000).replace(/-/g, '.') + '.00',
+    method: 'CASH',
+    items: [
+      item('mie', 2),
+      item('pisang', 2),
+    ],
+    cashReceived: 63000,
+  }),
+]
+ 
+export const INITIAL_TICKETS = [
+  {
+    id: 'ticket-011',
+    queueNo: 'A-011',
+    source: 'On the Table · Meja 04',
+    time: wibDateString(now).replace(/-/g, '.') + '.46',
+    items: [
+      { name: 'Nasi Goreng Spesial', qty: 2 },
+      { name: 'Es Teh Manis', qty: 2 },
+    ],
+    status: 'pending',
+    isFresh: false,
+  },
+  {
+    id: 'ticket-010',
+    queueNo: 'A-010',
+    source: 'Kasir',
+    time: wibDateString(now).replace(/-/g, '.') + '.41',
+    items: [
+      { name: 'Ayam Geprek Sambal Ijo', qty: 1 },
+      { name: 'Es Jeruk Segar', qty: 1 },
+      { name: 'Pisang Goreng (5 pcs)', qty: 1 },
+    ],
+    status: 'pending',
+    isFresh: false,
+  },
+  {
+    id: 'ticket-009',
+    queueNo: 'A-009',
+    source: 'Kasir',
+    time: wibDateString(now - 1 * 24 * 60 * 60 * 1000).replace(/-/g, '.') + '.27',
+    items: [{ name: 'Kopi Susu Gula Aren', qty: 2 }],
+    status: 'done',
+    isFresh: false,
+  },
+  {
+    id: 'ticket-008',
+    queueNo: 'A-008',
+    source: 'Kasir',
+    time: wibDateString(now - 1 * 24 * 60 * 60 * 1000).replace(/-/g, '.') + '.12',
+    items: [{ name: 'Nasi Goreng Spesial', qty: 1 }, { name: 'Es Teh Manis', qty: 1 }],
+    status: 'done',
+    isFresh: false,
+  },
+  {
+    id: 'ticket-007',
+    queueNo: 'A-007',
+    source: 'Kasir',
+    time: wibDateString(now - 2 * 24 * 60 * 60 * 1000).replace(/-/g, '.') + '.54',
+    items: [{ name: 'Mie Goreng Jawa', qty: 1 }, { name: 'Kentang Goreng', qty: 1 }, { name: 'Es Teh Manis', qty: 1 }],
+    status: 'done',
+    isFresh: false,
+  },
+  {
+    id: 'ticket-006',
+    queueNo: 'A-006',
+    source: 'Kasir',
+    time: wibDateString(now - 3 * 24 * 60 * 60 * 1000).replace(/-/g, '.') + '.30',
+    items: [{ name: 'Sate Ayam (10 tusuk)', qty: 1 }, { name: 'Es Jeruk Segar', qty: 1 }],
+    status: 'done',
+    isFresh: false,
+  },
+  {
+    id: 'ticket-005',
+    queueNo: 'A-005',
+    source: 'Kasir',
+    time: wibDateString(now - 4 * 24 * 60 * 60 * 1000).replace(/-/g, '.') + '.12',
+    items: [{ name: 'Nasi Goreng Spesial', qty: 2 }, { name: 'Es Teh Manis', qty: 2 }],
+    status: 'done',
+    isFresh: false,
+  },
+  {
+    id: 'ticket-004',
+    queueNo: 'A-004',
+    source: 'Kasir',
+    time: wibDateString(now - 5 * 24 * 60 * 60 * 1000).replace(/-/g, '.') + '.00',
+    items: [{ name: 'Ayam Geprek Sambal Ijo', qty: 1 }, { name: 'Es Jeruk Segar', qty: 1 }, { name: 'Pisang Goreng (5 pcs)', qty: 1 }],
+    status: 'done',
+    isFresh: false,
+  },
+  {
+    id: 'ticket-003',
+    queueNo: 'A-003',
+    source: 'Kasir',
+    time: wibDateString(now - 5 * 24 * 60 * 60 * 1000).replace(/-/g, '.') + '.00',
+    items: [{ name: 'Mie Goreng Jawa', qty: 1 }, { name: 'Kentang Goreng', qty: 1 }],
+    status: 'done',
+    isFresh: false,
+  },
+  {
+    id: 'ticket-002',
+    queueNo: 'A-002',
+    source: 'Kasir',
+    time: wibDateString(now - 6 * 24 * 60 * 60 * 1000).replace(/-/g, '.') + '.00',
+    items: [{ name: 'Sate Ayam (10 tusuk)', qty: 1 }, { name: 'Es Jeruk Segar', qty: 1 }],
+    status: 'done',
+    isFresh: false,
+  },
+  {
+    id: 'ticket-001',
+    queueNo: 'A-001',
+    source: 'Kasir',
+    time: wibDateString(now - 8 * 24 * 60 * 60 * 1000).replace(/-/g, '.') + '.00',
+    items: [{ name: 'Mie Goreng Jawa', qty: 2 }, { name: 'Pisang Goreng (5 pcs)', qty: 2 }],
+    status: 'done',
+    isFresh: false,
+  },
+]
+ 
+export function createInitialDemoState() {
+  return {
+    store: { ...DEMO_STORE },
+    categories: [...DEMO_CATEGORIES],
+    products: [...INITIAL_PRODUCTS],
+    transactions: [...INITIAL_TX_SEQ === 11 ? INITIAL_TX_SEQ : 11, ...INITIAL_TRANSACTIONS],
+    tickets: [...INITIAL_QUEUE_SEQ === 12 ? INITIAL_QUEUE_SEQ : 12, ...INITIAL_TICKETS],
+    seqs: {
+      tx: INITIAL_TX_SEQ,
+      queue: INITIAL_QUEUE_SEQ,
+    },
+  }
+}

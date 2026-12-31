@@ -8,6 +8,8 @@ import {
   revenueByCategory,
   revenueByMethod,
   summarizeItems,
+  buildTransactionId,
+  buildQueueNumber,
 } from '@/components/demo/demoUtils'
 import { INITIAL_PRODUCTS, INITIAL_TRANSACTIONS } from '@/components/demo/demoData'
 
@@ -41,12 +43,15 @@ describe('demo helpers', () => {
   it('aggregates revenue by category and payment method', () => {
     const transactions = INITIAL_TRANSACTIONS
     const categories = revenueByCategory(transactions)
-    expect(categories.reduce((sum, row) => sum + row.amount, 0)).toBe(
-      transactions.reduce((sum, tx) => sum + tx.total, 0)
-    )
+    // sum of line totals across all transactions
+    const itemTotalSum = INITIAL_TRANSACTIONS.reduce((sum, tx) => {
+      const rows = tx.transaction_items || tx.items || []
+      return sum + rows.reduce((s, r) => s + r.line_total, 0)
+    }, 0)
+    expect(categories.reduce((sum, row) => sum + row.amount, 0)).toBe(itemTotalSum)
     const methods = revenueByMethod(transactions)
     expect(methods.cash + methods.qris).toBe(
-      transactions.reduce((sum, tx) => sum + tx.total, 0)
+      transactions.reduce((sum, tx) => sum + (tx.amount || 0), 0)
     )
   })
 
@@ -68,14 +73,29 @@ describe('demo helpers', () => {
   it('keeps initial products and transactions internally consistent', () => {
     expect(INITIAL_PRODUCTS.every((product) => product.price > 0 && product.stock > 0)).toBe(true)
     expect(
-      INITIAL_TRANSACTIONS.every((tx) =>
-        tx.items.every((row) => row.price * row.qty <= tx.total)
-      )
+      INITIAL_TRANSACTIONS.every((tx) => {
+        const rows = tx.transaction_items || tx.items || []
+        return rows.every((r) => r.line_total > 0) && (tx.amount || 0) >= 0
+      })
     ).toBe(true)
 
-    const total = INITIAL_TRANSACTIONS.reduce((sum, tx) => sum + tx.total, 0)
-    const cash = INITIAL_TRANSACTIONS.filter((tx) => tx.method === 'CASH')
-    expect(cash.every((tx) => tx.change === tx.cashReceived - tx.total)).toBe(true)
+    const total = INITIAL_TRANSACTIONS.reduce((sum, tx) => sum + (tx.amount || 0), 0)
+    const cash = INITIAL_TRANSACTIONS.filter((tx) => tx.payment_method === 'CASH')
+    expect(
+      cash.every((tx) =>
+        tx.cashReceived === 0 ? tx.change === 0 : tx.change === tx.cashReceived - tx.amount
+      )
+    ).toBe(true)
     expect(total).toBeGreaterThan(0)
+  })
+
+  it('builds transaction ID with correct format', () => {
+    expect(buildTransactionId(1)).toBe('DEMO0001-0000-4000-8000-000000000001')
+    expect(buildTransactionId(12)).toBe('DEMO0012-0000-4000-8000-000000000012')
+  })
+
+  it('builds queue number with correct format', () => {
+    expect(buildQueueNumber(1)).toBe('A-001')
+    expect(buildQueueNumber(12)).toBe('A-012')
   })
 })

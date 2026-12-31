@@ -3,9 +3,12 @@ import {
   ArrowRight,
   BarChart3,
   ChefHat,
+  CreditCard,
   PackageCheck,
   PlayCircle,
+  QrCode,
   ShoppingCart,
+  Users,
 } from 'lucide-react'
 import SiteHeader from '@/components/landing/SiteHeader'
 import SiteFooter from '@/components/landing/SiteFooter'
@@ -22,7 +25,7 @@ import { SITE_NAME } from '@/lib/site'
  */
 export const metadata = {
   title: 'Demo Interaktif',
-  description: `Coba ${SITE_NAME} langsung di browser tanpa mendaftar: simulasi layar kasir, dashboard realtime, dan layar dapur dengan data contoh.`,
+  description: `Coba ${SITE_NAME} langsung di browser tanpa mendaftar: simulasi layar kasir, dashboard realtime, dapur (KDS), antrean, On the Table, laporan, produk, pengaturan, pelanggan, promo, dan stok.`,
   alternates: { canonical: '/demo' },
   openGraph: {
     type: 'website',
@@ -30,12 +33,12 @@ export const metadata = {
     url: '/demo',
     siteName: SITE_NAME,
     title: `Demo Interaktif | ${SITE_NAME}`,
-    description: `Coba layar kasir, dashboard, dan dapur ${SITE_NAME} lewat simulasi interaktif tanpa daftar akun.`,
+    description: `Simulasi lengkap ${SITE_NAME}: kasir (POS), dashboard (ringkasan, laporan, produk, pengaturan, pelanggan), dapur (KDS), antrean, On the Table (QR meja), loyalitas, promo, stok — tanpa daftar akun.`,
   },
   twitter: {
     card: 'summary_large_image',
     title: `Demo Interaktif | ${SITE_NAME}`,
-    description: `Simulasi layar kasir, dashboard, dan dapur ${SITE_NAME} tanpa daftar akun.`,
+    description: `Coba layar kasir, dashboard, dapur, antrean, dan On the Table ${SITE_NAME} lewat simulasi interaktif tanpa daftar akun.`,
   },
 }
 
@@ -43,26 +46,38 @@ const HIGHLIGHTS = [
   {
     icon: ShoppingCart,
     tone: 'lp-icon-blue',
-    title: 'Kasir cepat',
-    desc: 'Pilih menu, atur jumlah, hitung kembalian, lalu lihat struk digital yang terbentuk otomatis.',
-  },
-  {
-    icon: PackageCheck,
-    tone: 'lp-icon-green',
-    title: 'Stok berkurang otomatis',
-    desc: 'Setiap transaksi yang dibayar langsung mengurangi stok produk dan memperbarui daftar stok menipis.',
+    title: 'Kasir (POS) lengkap',
+    desc: 'Pilih menu, atur jumlah, promo, loyalitas, pembayaran tunai/QRIS, bukti transfer, kembalian, dan struk digital otomatis.',
   },
   {
     icon: BarChart3,
     tone: 'lp-icon-purple',
-    title: 'Dashboard ikut berubah',
-    desc: 'Omzet, jumlah transaksi, grafik kategori, dan daftar transaksi terbaru diperbarui saat itu juga.',
+    title: 'Dashboard real-time',
+    desc: 'Omzet live, filter waktu/metode, laporan harian/bulanan, top produk, performa kasir, split pembayaran, dan download CSV.',
   },
   {
     icon: ChefHat,
     tone: 'lp-icon-amber',
-    title: 'Antrean dapur (KDS)',
-    desc: 'Pesanan baru masuk sebagai tiket dengan nomor antrean, lalu bisa ditandai selesai dari layar dapur.',
+    title: 'Dapur (KDS) & Antrean',
+    desc: 'Tiket pesanan masuk otomatis dengan nomor antrean, status pending/done, cetak struk, notifikasi suara, dan filter hari ini.',
+  },
+  {
+    icon: QrCode,
+    tone: 'lp-icon-green',
+    title: 'On the Table (QR meja)',
+    desc: 'Kelola meja, generate QR, pelanggan scan untuk pesan & bayar, service fee, promo, keranjang slide-up, status pembayaran.',
+  },
+  {
+    icon: Users,
+    tone: 'lp-icon-pink',
+    title: 'Pelanggan & Loyalitas',
+    desc: 'Daftar pelanggan, kunjungan, total belanja, diskon otomatis setelah ambang kunjungan, atur ambang & persen.',
+  },
+  {
+    icon: PackageCheck,
+    tone: 'lp-icon-teal',
+    title: 'Produk, Promo & Stok',
+    desc: 'CRUD produk, kategori, gambar, stok; promo harga fix / diskon %, periode aktif, batas per HP; stok otomatis turun.',
   },
 ]
 
@@ -83,9 +98,9 @@ export default function DemoPage() {
                 Coba {SITE_NAME} langsung di browser
               </h1>
               <p className="lp-section-sub">
-                Catat transaksi di layar kasir, lalu lihat dashboard dan antrean dapur berubah
-                saat itu juga. Semuanya berjalan di perangkat Anda dengan data contoh — tidak
-                ada akun yang dibuat dan tidak ada data yang dikirim ke server.
+                Catat transaksi di layar kasir, lalu lihat dashboard, antrean dapur, dan meja
+                berubah saat itu juga. Semuanya berjalan di perangkat Anda dengan data contoh —
+                tidak ada akun yang dibuat dan tidak ada data yang dikirim ke server.
               </p>
             </div>
 
@@ -103,7 +118,7 @@ export default function DemoPage() {
                 Yang bisa Anda coba
               </h2>
               <p className="lp-section-sub">
-                Empat hal yang langsung terlihat di demo ini.
+                Enam hal utama yang langsung terlihat di demo ini.
               </p>
             </div>
 
@@ -126,8 +141,8 @@ export default function DemoPage() {
             <div className="lp-demo-note">
               <h2 id="demo-honest-title">Apa yang belum disimulasikan?</h2>
               <p>
-                Demo ini fokus pada alur kasir, dashboard, dan dapur. Di aplikasi asli,
-                setelah Anda mendaftar, tersedia juga:
+                Demo ini fokus pada alur kasir (POS), dashboard (ringkasan, laporan, produk, pengaturan, pelanggan),
+                dapur (KDS), antrean, dan On the Table. Di aplikasi asli, setelah Anda mendaftar, tersedia juga:
               </p>
               <ul>
                 <li>
@@ -143,8 +158,8 @@ export default function DemoPage() {
                   tersinkron otomatis saat online kembali.
                 </li>
                 <li>
-                  Add-on On the Table (QR meja), Inventory Gudang (bahan baku, resep, stok
-                  opname), program loyalitas pelanggan, dan laporan lanjutan.
+                  Fitur add-on Inventory Gudang (bahan baku, resep, stok opname), paket langganan
+                  PRO/Bundle, dan pencairan dana.
                 </li>
               </ul>
               <p>

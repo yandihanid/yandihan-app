@@ -8,11 +8,9 @@ const { test, expect } = require('@playwright/test')
  * halaman publik dan /api/health, supaya bisa jalan di CI dengan env
  * placeholder (job `e2e` di .github/workflows/ci.yml menjalankan file ini
  * di semua project: desktop, mobile-chrome, tablet-chromium).
- *
- * Flow penuh owner -> kasir -> transaksi tetap ada di
- * owner-kasir-flow.test.js dan butuh instance Supabase sungguhan
- * (.env.local), jadi tidak dijalankan di CI placeholder.
  */
+
+/** Flow: buka /demo -> pilih produk -> bayar QRIS (bukti demo) -> dashboard -> lihat transaksi -> dapur -> tandai selesai */
 
 test('landing tampil dengan judul dan CTA utama', async ({ page }) => {
   await page.goto('/')
@@ -35,21 +33,30 @@ test('demo interaktif: transaksi kasir muncul di dashboard dan dapur', async ({ 
   await expect(page).toHaveTitle(/Demo Interaktif/)
   await expect(page.locator('#demo-title')).toContainText('langsung di browser')
 
+  // --- Kasir: pilih produk Nasi Goreng Spesial ---
   await page.locator('button.pos-product', { hasText: 'Nasi Goreng Spesial' }).click()
-  await page.getByRole('button', { name: /QRIS \/ Transfer/ }).click()
-  await page.getByRole('button', { name: /^Bayar/ }).click()
 
+  // --- Pilih metode QRIS / Transfer ---
+  await page.getByRole('button', { name: /QRIS \/ Transfer/ }).click()
+
+  // --- Kirim transaksi ---
+  await page.getByRole('button', { name: /^Kirim-/ }).click()
+
+  // --- Struk pembayaran muncul ---
   const dialog = page.locator('dialog[open]')
   await expect(dialog).toContainText('Struk pembayaran (demo)')
   await dialog.getByRole('button', { name: 'Lihat Dashboard' }).click()
 
+  // --- Dashboard: lihat Ringkasan Toko dan transaksi DEMO-012 ---
   await expect(page.getByRole('heading', { name: 'Ringkasan Toko' })).toBeVisible()
-  await expect(page.locator('table').getByText('DEMO-011')).toBeVisible()
+  await expect(page.locator('table').getByText('DEMO-012')).toBeVisible()
 
+  // --- Pindah tab Dapur ---
   await page.getByRole('tab', { name: /Dapur/ }).click()
   await expect(page.getByText('A-012', { exact: true })).toBeVisible()
   await expect(page.getByText('Baru', { exact: true })).toBeVisible()
 
+  // --- Tandai selesai ---
   await page.getByRole('button', { name: 'Tandai Selesai' }).first().click()
   await expect(page.getByText('Selesai (2)')).toBeVisible()
 })
