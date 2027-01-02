@@ -442,7 +442,7 @@ export default function DemoPos({
           {lines.length === 0
             ? 'Pilih produk untuk mulai'
             : canPay
-              ? `Bayar & Lihat Struk · ${formatRupiah(total)}`
+              ? `Kirim - ${formatRupiah(total)}`
               : 'Uang diterima belum cukup'}
         </button>
 

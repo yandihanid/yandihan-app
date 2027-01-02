@@ -26,7 +26,13 @@ import {
   INITIAL_TX_SEQ,
   INITIAL_QUEUE_SEQ,
 } from './demoData'
-import { cartLines, cartTotal, checkoutTotals, formatDemoClock } from './demoUtils'
+import {
+  buildTransactionId,
+  cartLines,
+  cartTotal,
+  checkoutTotals,
+  formatDemoClock,
+} from './demoUtils'
 import { ToastProvider } from '@/components/ui/Toast'
 import styles from './demo.module.css'
 
@@ -134,7 +140,7 @@ export default function DemoApp() {
   function handlePay() {
     if (!canPay) return
 
-    const txNo = `DEMO-${String(txSeq).padStart(3, '0')}`
+    const txNo = buildTransactionId(txSeq)
     const queueNo = `A-${String(queueSeq).padStart(3, '0')}`
     const time = formatDemoClock()
     const items = lines.map(({ product, qty }) => ({
@@ -164,7 +170,7 @@ export default function DemoApp() {
         source: 'Kasir',
         time,
         items: items.map(({ name, qty }) => ({ name, qty })),
-        status: 'new',
+        status: 'pending',
         isFresh: true,
       },
       ...prev,
@@ -199,7 +205,7 @@ export default function DemoApp() {
   }
 
   function handleTableOrder({ tableNumber, tableId, lines: orderLines, total: orderTotal, customerName }) {
-    const txNo = `DEMO-${String(txSeq).padStart(3, '0')}`
+    const txNo = buildTransactionId(txSeq)
     const queueNo = `A-${String(queueSeq).padStart(3, '0')}`
     const time = formatDemoClock()
     const items = orderLines.map(({ product, qty }) => ({
@@ -229,7 +235,7 @@ export default function DemoApp() {
         source: `Meja ${tableNumber}`,
         time,
         items: items.map(({ name, qty }) => ({ name, qty })),
-        status: 'new',
+        status: 'pending',
         isFresh: true,
       },
       ...prev,

@@ -47,9 +47,9 @@ test('demo interaktif: transaksi kasir muncul di dashboard dan dapur', async ({ 
   await expect(dialog).toContainText('Struk pembayaran (demo)')
   await dialog.getByRole('button', { name: 'Lihat Dashboard' }).click()
 
-  // --- Dashboard: lihat Ringkasan Toko dan transaksi DEMO-012 ---
+  // --- Dashboard: lihat Ringkasan Toko dan transaksi DEMO0012 ---
   await expect(page.getByRole('heading', { name: 'Ringkasan Toko' })).toBeVisible()
-  await expect(page.locator('table').getByText('DEMO-012')).toBeVisible()
+  await expect(page.locator('table').getByText(/DEMO0012/)).toBeVisible()
 
   // --- Pindah tab Dapur ---
   await page.getByRole('tab', { name: /Dapur/ }).click()
